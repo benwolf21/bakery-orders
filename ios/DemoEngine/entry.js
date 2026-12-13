@@ -25,6 +25,7 @@ globalThis.__start = (file) => {
   applyPrecut(db);
   try { seedSampleOrders(db); } catch (error) { native.log('sample orders: ' + JSON.stringify(error.fields || error.message)); }
   try { seedDemoExtras(db); } catch (error) { native.log('demo extras: ' + JSON.stringify(error.fields || error.message)); }
+  try { seedPastOrders(db); } catch (error) { native.log('past orders: ' + JSON.stringify(error.fields || error.message)); }
   createApp(db);
 };
 
@@ -60,6 +61,37 @@ function seedSampleOrders(db) {
   const started = make('Tomer K.', '310-555-0105', openDay(1), '11:00', [['Black Forest, ½ sheet (30–50)', 1, 'Write "Congratulations"']], { payment_status: 'partial', paid_cents: 8000, payment_method: 'Zelle' }).order;
   for (const task of started.tasks) taskAction(db, person('cakes'), task.id, 'start');
   for (const task of first.tasks.filter((t) => t.department_slug === 'bread')) taskAction(db, person('bread'), task.id, 'acknowledge');
+}
+
+
+function seedPastOrders(db) {
+  if (db.prepare("SELECT 1 FROM orders WHERE client_token = 'past-1'").get()) return;
+  const settings = getSettings(db);
+  const now = localNow(settings.timezone);
+  const person = (username) => { const r = db.prepare('SELECT * FROM employees WHERE username = ?').get(username); return { id: r.id, name: r.name, role: r.role, department_id: r.department_id }; };
+  const counter = person('counter1');
+  const product = (name) => db.prepare('SELECT id FROM products WHERE name = ?').get(name).id;
+  const openDay = (offset) => { let day = addDays(now.slice(0, 10), offset); while (settings.closed_weekdays.includes(new Date(day + 'T12:00:00Z').getUTCDay())) day = addDays(day, 1); return day; };
+  const regulars = [['Avi M.', '310-555-0103', 22], ['Dana L.', '310-555-0101', 13], ['Maya T.', '310-555-0100', 10], ['Rachel B.', '310-555-0104', 8], ['Marc D.', '310-555-0106', 7], ['Sophie R.', '310-555-0108', 5], ['Léa S.', '310-555-0107', 4], ['Hannah W.', '310-555-0166', 3], ['Tomer K.', '310-555-0105', 2], ['Office lunch', '310-555-0102', 1]];
+  const baskets = [[['Croissant, Regular', 6]], [['Pain au Chocolat, Regular', 4], ['Almond Croissant, Regular', 2]], [['Country Sourdough Loaf', 2]], [['Chocolate Chip Brioche', 2], ['Croissant, Regular', 4]], [['Pain au Raisin, Regular', 3], ['Pain au Chocolat, Regular', 3]], [['Almond Croissant, Regular', 4]]];
+  const futureDay = openDay(3);
+  let k = 0;
+  for (const [name, phone, count] of regulars) for (let i = 0; i < count; i++) {
+    k++;
+    let day = addDays(now.slice(0, 10), -(3 + Math.round((i + 1) * 330 / (count + 1)) + (k % 5)));
+    while (settings.closed_weekdays.includes(new Date(day + 'T12:00:00Z').getUTCDay())) day = addDays(day, -1);
+    const time = ['08:30', '09:15', '10:00', '11:30', '13:00', '15:30'][k % 6];
+    try {
+      const { order } = createOrder(db, counter, { client_token: `past-${k}`, customer_name: name, customer_phone: phone, pickup_at: `${futureDay}T${time}`,
+        items: baskets[k % baskets.length].map(([n, qty]) => ({ product_id: product(n), qty, instructions: '' })), payment_status: 'paid', paid_cents: undefined, payment_method: k % 3 ? 'Card' : 'Cash' });
+      for (const task of order.tasks) taskAction(db, person(task.department_slug), task.id, 'ready');
+      collectOrder(db, counter, order.id);
+      const at = `${day}T${time}`;
+      db.prepare('UPDATE orders SET pickup_at = ?, created_at = ?, updated_at = ?, collected_at = ? WHERE id = ?').run(at, `${addDays(day, -2)}T10:00:00`, `${at}:00`, `${at}:00`, order.id);
+      db.prepare('UPDATE tasks SET created_at = ?, updated_at = ?, ready_at = ? WHERE order_id = ?').run(`${addDays(day, -2)}T10:00:00`, `${at}:00`, `${day}T07:00:00`, order.id);
+      db.prepare('UPDATE payments SET recorded_at = ? WHERE order_id = ?').run(`${addDays(day, -2)}T10:00:00`, order.id);
+    } catch { }
+  }
 }
 
 function makeReq(method, url, headers, body) {

@@ -18,18 +18,23 @@ struct CustomersView: View {
             if let csv { ShareLink(item: csv) { Label(t("Share the customer list (CSV)"), systemImage: "square.and.arrow.up").font(.sized(14, weight: .semibold)) }.padding(.horizontal, 14) }
             List(rows) { c in
                 NavigationLink { CustomerDetailView(customerId: c.id) } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(c.name.isEmpty ? t("No name") : c.name).font(.sized(17, weight: .semibold))
-                            if c.hasAccount { Image(systemName: "iphone").font(.sized(12)).foregroundStyle(Theme.goldDeep) }
-                            Spacer()
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                Text(c.name.isEmpty ? t("No name") : c.name).font(.sized(17, weight: .semibold))
+                                if c.hasAccount { Image(systemName: "iphone").font(.sized(12)).foregroundStyle(Theme.goldDeep) }
+                            }
+                            Text(verbatim: prettyPhone(c.phone) + ((c.spentCents ?? 0) > 0 ? "  ·  " + money(c.spentCents ?? 0) : "")).font(.footnote).foregroundStyle(Theme.grey)
                             if c.points > 0 { Chip(text: t("%d points", c.points), look: .goldSoft) }
+                            if !c.allergens.isEmpty { Text("⚠ " + c.allergens.map { t($0) }.joined(separator: ", ")).font(.sized(13, weight: .bold)).foregroundStyle(Theme.black) }
                         }
-                        HStack(spacing: 8) {
-                            Text(verbatim: prettyPhone(c.phone)).font(.footnote).foregroundStyle(Theme.grey)
-                            if let n = c.orders, n > 0 { Text(n == 1 ? t("1 order · %@", money(c.spentCents ?? 0)) : t("%d orders · %@", n, money(c.spentCents ?? 0))).font(.footnote).foregroundStyle(Theme.grey) }
+                        Spacer(minLength: 8)
+                        if let n = c.orders, n > 0 {
+                            VStack(spacing: 0) {
+                                Text(verbatim: "\(n)").font(Theme.serif(28)).foregroundStyle(Theme.goldDeep)
+                                Text(n == 1 ? t("order") : t("orders")).font(.sized(12, weight: .semibold)).foregroundStyle(Theme.grey)
+                            }.frame(minWidth: 60).padding(.vertical, 6).background(Theme.goldSoft.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
                         }
-                        if !c.allergens.isEmpty { Text("⚠ " + c.allergens.map { t($0) }.joined(separator: ", ")).font(.sized(13, weight: .bold)).foregroundStyle(Theme.black) }
                     }
                 }.listRowBackground(Color.white)
             }.listStyle(.plain)
