@@ -64,7 +64,7 @@ From the iPhone app, each in a different colour theme. Product and cake photos a
 
 | Cake sizes | Voice order | My station |
 | --- | --- | --- |
-| ![Choosing a cake size, with how many people each serves](docs/screenshots/cake-sizes.png) | ![Taking an order by voice](docs/screenshots/voice-order.png) | ![The bakery station's make list](docs/screenshots/my-station.png) |
+| ![Choosing a cake size, with how many people each serves](docs/screenshots/cake-sizes.png) | ![Taking an order by voice](docs/screenshots/voice-order.png) | ![The bread baker's make list](docs/screenshots/my-station.png) |
 
 | Custom cake request | Customers | More |
 | --- | --- | --- |

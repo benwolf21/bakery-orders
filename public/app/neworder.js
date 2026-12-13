@@ -152,7 +152,7 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
   async function toggleSpeak() {
     if (voiceState === 'idle') {
       voiceText = '';
-      rec = listen({ continuous: true, interim: (txt) => { voiceText = txt; }, ended: (txt, failed) => { if (failed && failed !== 'aborted' && voiceState === 'listening') { voiceState = 'idle'; stopWave(); paintFixed(); toast(t('The microphone is not available. Check Settings → Bakery Orders → Microphone.'), { urgent: true }); } } });
+      rec = listen({ continuous: true, interim: (txt) => { voiceText = txt; const el = document.querySelector('.listen .heard'); if (el) { el.textContent = txt || ''; } }, ended: (txt, failed) => { if (failed && failed !== 'aborted' && voiceState === 'listening') { voiceState = 'idle'; stopWave(); paintFixed(); toast(t('The microphone is not available. Check Settings → Bakery Orders → Microphone.'), { urgent: true }); } } });
       if (!rec) { toast(t('The microphone is not available. Check Settings → Bakery Orders → Microphone.'), { urgent: true }); return; }
       voiceState = 'listening'; startWave(); paintFixed();
     } else if (voiceState === 'listening') {
@@ -168,7 +168,9 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
   function listeningCard() {
     if (voiceState === 'listening') return h('div', { class: 'listen' },
       h('div', { class: 'wave' }, ...Array.from({ length: 14 }, () => h('i'))),
-      h('div', null, t('Listening… say the name, what they want, the day and time.')),
+      h('div', { style: { fontSize: '20px', fontWeight: 700 } }, t('Listening…')),
+      h('div', { class: 'grey', style: { fontSize: '15px', fontWeight: 600, textAlign: 'center' } }, t('Say the name, what they want, the day and time.')),
+      h('div', { class: 'heard grey', style: { fontSize: '17px', fontStyle: 'italic', opacity: 0.7, textAlign: 'center' } }, voiceText || ''),
       h('div', { class: 'row' }, btn(t('Cancel'), 'outline', cancelVoice), btn(t('Done'), 'gold', toggleSpeak)));
     return h('div', { class: 'listen' }, spinner(), h('div', null, t('Writing the order…')));
   }

@@ -142,7 +142,7 @@ struct BakeListCard: View {
                                 thumb(l.image)
                                 Text(verbatim: "\(l.qty) ×").font(.sized(22, weight: .heavy, design: .rounded)).foregroundStyle(Theme.goldDeep).frame(minWidth: 52, alignment: .leading)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(l.name).font(.sized(18, weight: .bold)).lineLimit(2)
+                                    Text(l.name.replacingOccurrences(of: ", Regular", with: "")).font(.sized(18, weight: .bold)).fixedSize(horizontal: false, vertical: true)
                                     if l.precut > 0 { Text(t("%d pre-cut", l.precut)).font(.sized(13, weight: .heavy)).foregroundStyle(Theme.goldDeep) }
                                 }
                                 Spacer(minLength: 6)

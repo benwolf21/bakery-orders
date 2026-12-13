@@ -147,6 +147,13 @@ struct BrandHeader: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         ZStack {
+            if gear && person && leading == nil {
+                HStack(spacing: 8) {
+                    PersonMenu()
+                    Image("WordmarkGold").renderingMode(.template).resizable().scaledToFit().frame(height: 56).foregroundStyle(Theme.gold).frame(maxWidth: .infinity)
+                    if let trailing { trailing } else { GearButton() }
+                }.padding(.horizontal, 14)
+            } else {
             Image("WordmarkGold").renderingMode(.template).resizable().scaledToFit().frame(height: 62).foregroundStyle(Theme.gold)
             HStack {
                 if let leading { leading }
@@ -155,6 +162,7 @@ struct BrandHeader: View {
                 Spacer()
                 if let trailing { trailing } else if gear && person { GearButton() }
             }.padding(.horizontal, 14)
+            }
         }
         .frame(maxWidth: .infinity).frame(height: 76)
         .background(HeaderBackground().ignoresSafeArea(edges: .top))

@@ -130,7 +130,10 @@ struct NewOrderView: View {
         VStack(spacing: 12) {
             if voice.state == .listening {
                 HStack(spacing: 4) { ForEach(0..<14, id: \.self) { i in Capsule().fill(Theme.glowGradient).frame(width: 5, height: 8 + voice.level * CGFloat(10 + (i * 7) % 26)) } }.frame(height: 40).animation(.easeOut(duration: 0.08), value: voice.level)
-                Text(t("Listening… say the name, what they want, the day and time.")).font(.sized(15, weight: .semibold)).multilineTextAlignment(.center)
+                Text(t("Listening…")).font(.sized(20, weight: .bold))
+                Text(t("Say the name, what they want, the day and time.")).font(.sized(15, weight: .semibold)).foregroundStyle(Theme.grey).multilineTextAlignment(.center)
+                let heard = voice.latest.isEmpty ? (UserDefaults.standard.string(forKey: "screenshotHeard") ?? "") : voice.latest
+                if !heard.isEmpty { Text(verbatim: heard).font(.sized(17, weight: .medium)).italic().foregroundStyle(Theme.grey.opacity(0.7)).multilineTextAlignment(.center).lineLimit(3).truncationMode(.head) }
                 HStack(spacing: 10) {
                     Button(t("Cancel")) { voice.cancel() }.buttonStyle(OutlineButton())
                     Button(t("Done")) { Task { await toggleSpeak() } }.buttonStyle(GoldButton())

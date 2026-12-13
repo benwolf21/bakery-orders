@@ -16,7 +16,7 @@ final class Dictation: ObservableObject {
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
-    private var latest = ""
+    @Published private(set) var latest = ""
     private var waiting: CheckedContinuation<String, Never>?
     private var streaming = false
     private var recorder: AVAudioRecorder?
