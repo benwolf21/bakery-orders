@@ -49,16 +49,6 @@ function orderDetailScreen(orderId) {
       photoStrip(o.id, o.photos, true),
       live && hasOpenItem ? h('button', { class: 'row', style: { color: 'var(--gold-deep)', fontSize: '15px', fontWeight: 600, gap: '6px' }, onclick: () => photoInput.click() }, icon('camera', 16), t('Add a photo'), photoInput) : null));
 
-    if (live && nowAtLoad) box.append(h('div', { class: 'row', style: { justifyContent: 'flex-end' } }, pickupCountdown(o.pickup_at, nowAtLoad, loadedAt)));
-    if (live) {
-      if (o.status === 'open') box.append(h('div', { class: 'row' }, btn(t('Mark ready'), 'gold', () => markReady(), { big: true }), btn(t('Pick up'), 'black', () => collect(false), { big: true })));
-      else box.append(btn(t('Pick up'), 'black', () => collect(false), { big: true }), btn(t('Back to open'), 'outline', () => run(() => api.send('POST', `/api/orders/${orderId}/reopen`))));
-      box.append(h('div', { class: 'row' }, btn(t('Edit order'), 'outline', () => edit()), btn(t('Cancel order'), 'outline', () => cancel())));
-      box.append(h('div', { class: 'row' }, btn([icon('phone.fill', 18), t('Call')], 'outline', () => { location.href = `tel:${(order.customer_phone || '').replace(/[^0-9+]/g, '')}`; }), btn([icon('message', 18), t('Text')], 'outline', () => share('sms')), btn([icon('envelope', 18), t('Email')], 'outline', () => share('mail'))));
-      box.append(btn([icon('printer', 18), t('Print ticket')], 'outline', () => MakeList.printTicket(o, code())));
-    }
-    if (o.status === 'collected' || o.status === 'canceled') box.append(btn(o.status === 'collected' ? t('Undo: not picked up') : t('Restore order'), 'outline', () => run(() => api.send('POST', `/api/orders/${orderId}/reopen`))));
-
     const card = h('div', { class: 'card' });
     for (const i of o.items) {
       card.append(h('div', { class: 'dline' }, h('div', { class: 'q' }, `${i.qty} ×`),
@@ -71,6 +61,16 @@ function orderDetailScreen(orderId) {
     if (o.paid_cents > 0 && o.balance_cents > 0) card.append(h('div', { class: 'row between grey' }, h('span', null, t('Paid')), h('span', null, money(o.paid_cents))), h('div', { class: 'row between', style: { fontWeight: 700 } }, h('span', null, t('Balance')), h('span', null, money(o.balance_cents))));
     if (o.status !== 'canceled' && o.balance_cents > 0) card.append(btn(t('Paid in full (%@)', money(o.balance_cents)), 'gold', () => sendPayment(o.balance_cents)));
     box.append(card);
+
+    if (live && nowAtLoad) box.append(h('div', { class: 'row', style: { justifyContent: 'flex-end' } }, pickupCountdown(o.pickup_at, nowAtLoad, loadedAt)));
+    if (live) {
+      if (o.status === 'open') box.append(h('div', { class: 'row' }, btn(t('Mark ready'), 'gold', () => markReady(), { big: true }), btn(t('Pick up'), 'black', () => collect(false), { big: true })));
+      else box.append(btn(t('Pick up'), 'black', () => collect(false), { big: true }), btn(t('Back to open'), 'outline', () => run(() => api.send('POST', `/api/orders/${orderId}/reopen`))));
+      box.append(h('div', { class: 'row' }, btn(t('Edit order'), 'outline', () => edit()), btn(t('Cancel order'), 'outline', () => cancel())));
+      box.append(h('div', { class: 'row' }, btn([icon('phone.fill', 18), t('Call')], 'outline', () => { location.href = `tel:${(order.customer_phone || '').replace(/[^0-9+]/g, '')}`; }), btn([icon('message', 18), t('Text')], 'outline', () => share('sms')), btn([icon('envelope', 18), t('Email')], 'outline', () => share('mail'))));
+      box.append(btn([icon('printer', 18), t('Print ticket')], 'outline', () => MakeList.printTicket(o, code())));
+    }
+    if (o.status === 'collected' || o.status === 'canceled') box.append(btn(o.status === 'collected' ? t('Undo: not picked up') : t('Restore order'), 'outline', () => run(() => api.send('POST', `/api/orders/${orderId}/reopen`))));
 
     const amount = h('input', { class: 'sel', placeholder: t('Amount $'), inputmode: 'decimal', value: amountText, style: { flex: 1, minWidth: 0 } }); amount.value = amountText; amount.addEventListener('input', () => { amountText = amount.value; });
     const methodSel = h('select', { class: 'sel' }, ...PAYMENT_METHODS.map((m) => h('option', { value: m }, t(m)))); methodSel.value = method; methodSel.addEventListener('change', () => { method = methodSel.value; });

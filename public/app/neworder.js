@@ -130,8 +130,8 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
     const close = modal(h('div', { class: 'dialog' },
       img ? h('div', { class: 'sizeph' }, h('img', { src: img, alt: '' })) : null,
       h('div', { class: 'serif', style: { fontSize: '26px', textAlign: 'center' } }, family),
-      h('div', { class: 'grey', style: { textAlign: 'center', fontSize: '15px', fontWeight: 600 } }, t('Which size?')),
-      ...sizes.map((p) => h('button', { class: 'sizeopt', onclick: () => { close(); add(p); } }, h('span', null, p.size_label.replace(/\s*\([^)]*\)$/, ''), servesPeople(p.size_label) ? h('small', { style: { display: 'block', opacity: 0.8 } }, servesPeople(p.size_label)) : null), h('span', null, money(p.price_cents)))),
+      h('div', { class: 'grey', style: { textAlign: 'center', fontSize: '16px', fontWeight: 600 } }, t('Pick a size to add to the order')),
+      ...sizes.map((p) => h('button', { class: 'sizeopt', onclick: () => { close(); add(p); } }, h('span', null, p.size_label.replace(/\s*\([^)]*\)$/, ''), servesPeople(p.size_label) ? h('small', { style: { display: 'block', opacity: 0.8 } }, servesPeople(p.size_label)) : null), h('span', { style: { display: 'flex', alignItems: 'center', gap: '10px' } }, money(p.price_cents), icon('plus', 22)))),
       h('button', { class: 'opt cancel', style: { minHeight: '40px', fontSize: '17px', fontWeight: 600, color: 'var(--gold-deep)' }, onclick: () => close() }, t('Cancel'))));
   }
   async function add(p) {

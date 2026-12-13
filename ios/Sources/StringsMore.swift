@@ -5,6 +5,7 @@ enum StringsMore {
         "%d points": [.es: "%d puntos", .fr: "%d points", .fa: "%d امتیاز"],
         "%d orders · %@": [.es: "%d pedidos · %@", .fr: "%d commandes · %@", .fa: "%d سفارش · %@"],
         "1 person": [.es: "1 persona", .fr: "1 personne", .fa: "۱ نفر"],
+        "Pick a size to add to the order": [.es: "Elige un tamaño para añadirlo al pedido", .fr: "Choisissez une taille à ajouter à la commande", .fa: "یک اندازه انتخاب کنید تا به سفارش اضافه شود"],
         "Individual": [.es: "Individual", .fr: "Individuel", .fa: "تک‌نفره"],
         "people": [.es: "personas", .fr: "personnes", .fa: "نفر"],
         "Text": [.es: "Mensaje", .fr: "SMS", .fa: "پیامک"],

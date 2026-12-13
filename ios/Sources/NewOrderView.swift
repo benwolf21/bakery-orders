@@ -217,11 +217,11 @@ struct NewOrderView: View {
             VStack(spacing: 14) {
                 photo(sizes.compactMap(\.image).first, height: 150)
                 Text(family).font(Theme.serif(26)).multilineTextAlignment(.center)
-                Text(t("Which size?")).font(.sized(15, weight: .semibold)).foregroundStyle(Theme.grey)
+                Text(t("Pick a size to add to the order")).font(.sized(16, weight: .semibold)).multilineTextAlignment(.center).foregroundStyle(Theme.grey)
                 VStack(spacing: 10) {
                     ForEach(sizes) { p in
                         Button { add(p); familyPick = nil } label: {
-                            HStack { VStack(alignment: .leading, spacing: 2) { Text(p.sizeLabel.replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)).font(.sized(19, weight: .bold)); if let n = servesPeople(p.sizeLabel) { Text(n).font(.sized(15, weight: .medium)).opacity(0.8) } }; Spacer(); Text(money(p.priceCents)).font(.sized(19, weight: .semibold)) }
+                            HStack { VStack(alignment: .leading, spacing: 2) { Text(p.sizeLabel.replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)).font(.sized(19, weight: .bold)); if let n = servesPeople(p.sizeLabel) { Text(n).font(.sized(15, weight: .medium)).opacity(0.8) } }; Spacer(); Text(money(p.priceCents)).font(.sized(19, weight: .semibold)); Image(systemName: "plus.circle.fill").font(.sized(24, weight: .bold)) }
                                 .foregroundStyle(Theme.gold).padding(.horizontal, 18).frame(maxWidth: .infinity, minHeight: 54).background(Theme.black, in: RoundedRectangle(cornerRadius: 14))
                         }.buttonStyle(.plain)
                     }

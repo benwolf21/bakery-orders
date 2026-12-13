@@ -110,16 +110,6 @@ struct OrderDetailView: View {
             if live, o.items.contains(where: { i in session.boot?.products.first(where: { $0.id == i.productId })?.openPrice == true }) { PhotosPicker(selection: $pickerItems, maxSelectionCount: 3, matching: .images) { Label(t("Add a photo"), systemImage: "camera").font(.sized(15, weight: .semibold)).foregroundStyle(Theme.goldDeep) } }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).background(.white, in: RoundedRectangle(cornerRadius: 16)).shadow(color: .black.opacity(0.07), radius: 6, y: 2)
-        if live, !nowAtLoad.isEmpty { HStack { Spacer(); PickupCountdown(pickupAt: o.pickupAt, now: nowAtLoad, loadedAt: loadedAt) } }
-        if live {
-            if o.status == "open" { HStack(spacing: 10) { Button(t("Mark ready")) { Task { await markReady() } }.buttonStyle(GoldButton(big: true)); Button(t("Pick up")) { Task { await collect(confirm: false) } }.buttonStyle(BlackButton(big: true)) } }
-            else { Button(t("Pick up")) { Task { await collect(confirm: false) } }.buttonStyle(BlackButton(big: true)); Button(t("Back to open")) { Task { await reopen() } }.buttonStyle(OutlineButton()) }
-            HStack(spacing: 10) { Button(t("Edit order")) { editing = true }.buttonStyle(OutlineButton()); Button(t("Cancel order")) { showCancel = true }.buttonStyle(OutlineButton()) }
-        }
-        SendToCustomer(phone: o.customerPhone, subject: "\(session.boot?.bakery.name ?? Brand.name) · #\(o.code)", message: confirmation(o))
-        if live { Button { Task { await LabelPrinter.print(orderId: o.id, session: session) } } label: { Label(t("Print labels"), systemImage: "tag").frame(maxWidth: .infinity, minHeight: 48) }.buttonStyle(.plain).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.black, lineWidth: 2)).font(.sized(17, weight: .semibold)).foregroundStyle(Theme.black) }
-        if live { Button { MakeList.printTicket(o, code: o.code, when: When.pickup(o.pickupAt, today: today)) } label: { Label(t("Print ticket"), systemImage: "printer").frame(maxWidth: .infinity, minHeight: 48) }.buttonStyle(.plain).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.black, lineWidth: 2)).font(.sized(17, weight: .semibold)).foregroundStyle(Theme.black) }
-        if o.status == "collected" || o.status == "canceled" { Button(o.status == "collected" ? t("Undo: not picked up") : t("Restore order")) { Task { await reopen() } }.buttonStyle(OutlineButton()) }
         Card {
             ForEach(o.items, id: \.rowId) { item in
                 HStack(alignment: .top) {
@@ -135,6 +125,16 @@ struct OrderDetailView: View {
             if o.paidCents > 0 && o.balanceCents > 0 { HStack { Text(t("Paid")); Spacer(); Text(money(o.paidCents)) }.foregroundStyle(Theme.grey); HStack { Text(t("Balance")).fontWeight(.bold); Spacer(); Text(money(o.balanceCents)).fontWeight(.bold) } }
             if o.status != "canceled" && o.balanceCents > 0 { Button(t("Paid in full (%@)", money(o.balanceCents))) { Task { await payRest() } }.buttonStyle(GoldButton()) }
         }
+        if live, !nowAtLoad.isEmpty { HStack { Spacer(); PickupCountdown(pickupAt: o.pickupAt, now: nowAtLoad, loadedAt: loadedAt) } }
+        if live {
+            if o.status == "open" { HStack(spacing: 10) { Button(t("Mark ready")) { Task { await markReady() } }.buttonStyle(GoldButton(big: true)); Button(t("Pick up")) { Task { await collect(confirm: false) } }.buttonStyle(BlackButton(big: true)) } }
+            else { Button(t("Pick up")) { Task { await collect(confirm: false) } }.buttonStyle(BlackButton(big: true)); Button(t("Back to open")) { Task { await reopen() } }.buttonStyle(OutlineButton()) }
+            HStack(spacing: 10) { Button(t("Edit order")) { editing = true }.buttonStyle(OutlineButton()); Button(t("Cancel order")) { showCancel = true }.buttonStyle(OutlineButton()) }
+        }
+        SendToCustomer(phone: o.customerPhone, subject: "\(session.boot?.bakery.name ?? Brand.name) · #\(o.code)", message: confirmation(o))
+        if live { Button { Task { await LabelPrinter.print(orderId: o.id, session: session) } } label: { Label(t("Print labels"), systemImage: "tag").frame(maxWidth: .infinity, minHeight: 48) }.buttonStyle(.plain).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.black, lineWidth: 2)).font(.sized(17, weight: .semibold)).foregroundStyle(Theme.black) }
+        if live { Button { MakeList.printTicket(o, code: o.code, when: When.pickup(o.pickupAt, today: today)) } label: { Label(t("Print ticket"), systemImage: "printer").frame(maxWidth: .infinity, minHeight: 48) }.buttonStyle(.plain).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.black, lineWidth: 2)).font(.sized(17, weight: .semibold)).foregroundStyle(Theme.black) }
+        if o.status == "collected" || o.status == "canceled" { Button(o.status == "collected" ? t("Undo: not picked up") : t("Restore order")) { Task { await reopen() } }.buttonStyle(OutlineButton()) }
         DisclosureGroup(t("More payment options")) {
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(o.payments ?? []) { p in Text("\(money(p.amountCents)) \(p.method.isEmpty ? "" : "· \(p.method) ")· \(p.recordedByName), \(When.stamp(p.recordedAt))\(p.note.isEmpty ? "" : " · \(p.note)")").font(.footnote).foregroundStyle(Theme.grey) }
