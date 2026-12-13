@@ -130,7 +130,7 @@ struct CustomerOrderDetail: View {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd'T'HH:mm"; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = tz
         guard let start = f.date(from: o.pickupAt) else { return nil }
         let out = DateFormatter(); out.dateFormat = "yyyyMMdd'T'HHmmss'Z'"; out.timeZone = TimeZone(identifier: "UTC"); out.locale = Locale(identifier: "en_US_POSIX")
-        let text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//\(Brand.name)//EN\r\nBEGIN:VEVENT\r\nUID:order-\(o.id)@bakery-app\r\nDTSTAMP:\(out.string(from: Date()))\r\nDTSTART:\(out.string(from: start))\r\nDTEND:\(out.string(from: start.addingTimeInterval(1800)))\r\nSUMMARY:Pick up Petit Pain order #\(o.number)\r\nLOCATION:100 Example Street\\, Springfield\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        let text = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//\(Brand.name)//EN\r\nBEGIN:VEVENT\r\nUID:order-\(o.id)@bakery-app\r\nDTSTAMP:\(out.string(from: Date()))\r\nDTSTART:\(out.string(from: start))\r\nDTEND:\(out.string(from: start.addingTimeInterval(1800)))\r\nSUMMARY:Pick up Petit Pain order #\(o.number)\r\nLOCATION:100 Main Street\\, Springfield\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("bakery-pickup-\(o.number).ics")
         try? text.write(to: file, atomically: true, encoding: .utf8)
         return file

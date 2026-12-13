@@ -221,7 +221,7 @@ struct NewOrderView: View {
                 VStack(spacing: 10) {
                     ForEach(sizes) { p in
                         Button { add(p); familyPick = nil } label: {
-                            HStack { Text(p.sizeLabel).font(.sized(19, weight: .bold)); Spacer(); Text(money(p.priceCents)).font(.sized(19, weight: .semibold)) }
+                            HStack { VStack(alignment: .leading, spacing: 2) { Text(p.sizeLabel.replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression)).font(.sized(19, weight: .bold)); if let n = servesPeople(p.sizeLabel) { Text(n).font(.sized(15, weight: .medium)).opacity(0.8) } }; Spacer(); Text(money(p.priceCents)).font(.sized(19, weight: .semibold)) }
                                 .foregroundStyle(Theme.gold).padding(.horizontal, 18).frame(maxWidth: .infinity, minHeight: 54).background(Theme.black, in: RoundedRectangle(cornerRadius: 14))
                         }.buttonStyle(.plain)
                     }
@@ -391,7 +391,7 @@ struct NewOrderView: View {
         for p in products {
             if let group = families[p.family], group.count > 1, !p.family.isEmpty {
                 if !seen.insert(p.family).inserted { continue }
-                out.append(Tile(key: "f-\(p.family)", title: p.family, prices: group.map { "\($0.sizeLabel)  \(money($0.priceCents))" }, image: group.compactMap(\.image).first, label: p.label, to: dept(p), action: { familyPick = p.family }))
+                out.append(Tile(key: "f-\(p.family)", title: p.family, prices: group.map { "\($0.sizeLabel.replacingOccurrences(of: #"\s*\([^)]*\)$"#, with: "", options: .regularExpression))  \(money($0.priceCents))" }, image: group.compactMap(\.image).first, label: p.label, to: dept(p), action: { familyPick = p.family }))
             } else { out.append(Tile(key: "p-\(p.id)", title: p.name, prices: p.openPrice == true ? [t("Type the price")] : [money(p.priceCents)], image: p.image, label: p.soldOut == true ? t("SOLD OUT TODAY") : p.label, to: dept(p), action: { add(p) })) }
         }
         return out
@@ -577,4 +577,15 @@ struct NewOrderView: View {
             UINotificationFeedbackGenerator().notificationOccurred(.warning)
         } catch { topError = error.localizedDescription }
     }
+}
+
+func servesPeople(_ size: String) -> String? {
+    let s = size.trimmingCharacters(in: .whitespaces)
+    if s == "Individual" { return t("1 person") }
+    var n: String?
+    if let r = s.range(of: #"\d+–\d+(?=\)$)"#, options: .regularExpression) { n = String(s[r]) }
+    else if s.hasPrefix("6×6") || s.hasPrefix("6″") { n = "6–8" }
+    else if s.hasPrefix("8×8") || s.hasPrefix("8″") { n = "8–10" }
+    else if s.hasPrefix("9″") { n = "10–12" }
+    return n.map { "\($0) \(t("people"))" }
 }

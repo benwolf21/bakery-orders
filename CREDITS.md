@@ -1,0 +1,29 @@
+# Photo credits
+
+The product photos in `public/products/` are free-licence photos from Wikimedia Commons, resized to 640 px wide. They are not photos of the fictional bakery's own products.
+
+| Product | Photo | Author | Licence |
+| --- | --- | --- | --- |
+| Royal Chocolate | [Piece of chocolate cake on a white plate decorated with chocolate sauce.jpg](https://commons.wikimedia.org/wiki/File:Piece_of_chocolate_cake_on_a_white_plate_decorated_with_chocolate_sauce.jpg) | Daria Yakovleva | CC0 |
+| Triple Chocolate | [Chocolate layer cake slice with ice cream.jpg](https://commons.wikimedia.org/wiki/File:Chocolate_layer_cake_slice_with_ice_cream.jpg) | Wiki.cullin | CC0 |
+| Black Forest | [Black Forest Gateau (7349424250).jpg](https://commons.wikimedia.org/wiki/File:Black_Forest_Gateau_(7349424250).jpg) | Jeremy Keith from Brighton & Hove, United Kingdom | CC BY 2.0 |
+| Opera | [Opera cake.jpg](https://commons.wikimedia.org/wiki/File:Opera_cake.jpg) | Behruznurullayevv | CC0 |
+| Napoleon | [Mille-feuille, Paris.jpg](https://commons.wikimedia.org/wiki/File:Mille-feuille,_Paris.jpg) | Gerda Arendt | CC0 |
+| Tiramisu | [Tiramisu at Italian restaurant in Japan.jpg](https://commons.wikimedia.org/wiki/File:Tiramisu_at_Italian_restaurant_in_Japan.jpg) | Syced | CC0 |
+| Mont-Blanc | [Mont blanc à Tokyo.jpg](https://commons.wikimedia.org/wiki/File:Mont_blanc_%C3%A0_Tokyo.jpg) | Syced | CC0 |
+| St. Honoré | [St. Honoré cake with chocolate (DSCF4539).jpg](https://commons.wikimedia.org/wiki/File:St._Honor%C3%A9_cake_with_chocolate_(DSCF4539).jpg) | Trougnouf | CC BY 4.0 |
+| Paris-Brest | [Paris brest - Milfey Patisserie 2025-12-08.jpg](https://commons.wikimedia.org/wiki/File:Paris_brest_-_Milfey_Patisserie_2025-12-08.jpg) | Andy Li | CC0 |
+| Lemon Meringue Tart | [A Lemon Meringue Tart.jpg](https://commons.wikimedia.org/wiki/File:A_Lemon_Meringue_Tart.jpg) | PDPhoto.org | Public domain |
+| Carrot Cake | [Carrot Cake - The Den 2025-07-23.jpg](https://commons.wikimedia.org/wiki/File:Carrot_Cake_-_The_Den_2025-07-23.jpg) | Andy Li | CC0 |
+| Croissant | [Croissants au beurre (18953292873).jpg](https://commons.wikimedia.org/wiki/File:Croissants_au_beurre_(18953292873).jpg) | Herry Wibisono (herryway) | CC0 |
+| Pain au Chocolat | [Pain au chocolat - Julien Plumart 2026-08-14.jpg](https://commons.wikimedia.org/wiki/File:Pain_au_chocolat_-_Julien_Plumart_2026-08-14.jpg) | Andy Li | CC0 |
+| Almond Croissant | [Almond croissant - Bread & Milk 2024-06-27.jpg](https://commons.wikimedia.org/wiki/File:Almond_croissant_-_Bread_%26_Milk_2024-06-27.jpg) | Andy Li | CC0 |
+| Pain au Raisin | [Pain aux raisins 02.jpg](https://commons.wikimedia.org/wiki/File:Pain_aux_raisins_02.jpg) | Arnaud 25 | CC0 |
+| Country Sourdough Loaf | [Loaf of sourdough bread cooling.jpg](https://commons.wikimedia.org/wiki/File:Loaf_of_sourdough_bread_cooling.jpg) | Nutrition, Food Safety & Health | CC0 |
+| Chocolate Chip Brioche | [Brioche aux pépites de chocolat.jpg](https://commons.wikimedia.org/wiki/File:Brioche_aux_p%C3%A9pites_de_chocolat.jpg) | Jebulon | Public domain |
+| Mixed Fruit Tart | [Fruit tart 2.jpg](https://commons.wikimedia.org/wiki/File:Fruit_tart_2.jpg) | User: (WT-shared) Superdeed at wts wikivoyage | Public domain |
+| Tart Tatin | [Tarte Tatin at LA VOITURE.jpg](https://commons.wikimedia.org/wiki/File:Tarte_Tatin_at_LA_VOITURE.jpg) | Kykk wiki | CC0 |
+| Pecan Pie | [Pecan Pie on blue plate.jpg](https://commons.wikimedia.org/wiki/File:Pecan_Pie_on_blue_plate.jpg) | Mshuang2 | CC0 |
+| Wedding cake request (1) | [White wedding cake with pink flower.jpg](https://commons.wikimedia.org/wiki/File:White_wedding_cake_with_pink_flower.jpg) | Kimberly Vardeman | CC BY 2.0 |
+| Wedding cake request (2) | [Summer wedding cake with flower.jpg](https://commons.wikimedia.org/wiki/File:Summer_wedding_cake_with_flower.jpg) | Kimberly Vardeman | CC BY 2.0 |
+| Birthday cake request | [Football cake.jpg](https://commons.wikimedia.org/wiki/File:Football_cake.jpg) | sico_activa (Flickr), uploaded by Managementboy | CC BY 2.0 |

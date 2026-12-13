@@ -161,7 +161,7 @@ struct TextSizeWatcher: ViewModifier {
 enum Brand {
     private static let d = UserDefaults.standard
     static var name: String { d.string(forKey: "brandName") ?? "Petit Pain Bakery" }
-    static var address: String { d.string(forKey: "brandAddress") ?? "100 Example Street, Springfield" }
+    static var address: String { d.string(forKey: "brandAddress") ?? "100 Main Street, Springfield" }
     static var phone: String { d.string(forKey: "brandPhone") ?? "(555) 010-0100" }
     static var street: String { address.split(separator: ",").first.map { $0.trimmingCharacters(in: .whitespaces) } ?? address }
     static func update(_ b: Bakery) { d.set(b.name, forKey: "brandName"); d.set(b.address, forKey: "brandAddress"); d.set(b.phone, forKey: "brandPhone") }

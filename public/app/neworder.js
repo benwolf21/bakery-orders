@@ -108,7 +108,7 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
         const group = families.get(p.family);
         if (p.family && group && group.length > 1) {
           if (seen.has(p.family)) continue; seen.add(p.family);
-          tilesBox.append(tile({ title: p.family, prices: group.map((x) => `${x.size_label}  ${money(x.price_cents)}`), image: group.map((x) => x.image).find(Boolean), label: p.label, to: deptName(p), action: () => sizeChooser(p.family) }));
+          tilesBox.append(tile({ title: p.family, prices: group.map((x) => `${x.size_label.replace(/\s*\([^)]*\)$/, '')}  ${money(x.price_cents)}`), image: group.map((x) => x.image).find(Boolean), label: p.label, to: deptName(p), action: () => sizeChooser(p.family) }));
         } else tilesBox.append(tile({ title: p.name, prices: [p.open_price ? t('Type the price') : money(p.price_cents)], image: p.image, label: p.sold_out ? t('SOLD OUT TODAY') : p.label, to: deptName(p), action: () => add(p) }));
       }
       if (!tilesBox.children.length) tilesBox.append(h('div', { class: 'empty', style: { gridColumn: '1 / -1' } }, t('Nothing here.')));
@@ -131,7 +131,7 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
       img ? h('div', { class: 'sizeph' }, h('img', { src: img, alt: '' })) : null,
       h('div', { class: 'serif', style: { fontSize: '26px', textAlign: 'center' } }, family),
       h('div', { class: 'grey', style: { textAlign: 'center', fontSize: '15px', fontWeight: 600 } }, t('Which size?')),
-      ...sizes.map((p) => h('button', { class: 'sizeopt', onclick: () => { close(); add(p); } }, h('span', null, p.size_label), h('span', null, money(p.price_cents)))),
+      ...sizes.map((p) => h('button', { class: 'sizeopt', onclick: () => { close(); add(p); } }, h('span', null, p.size_label.replace(/\s*\([^)]*\)$/, ''), servesPeople(p.size_label) ? h('small', { style: { display: 'block', opacity: 0.8 } }, servesPeople(p.size_label)) : null), h('span', null, money(p.price_cents)))),
       h('button', { class: 'opt cancel', style: { minHeight: '40px', fontSize: '17px', fontWeight: 600, color: 'var(--gold-deep)' }, onclick: () => close() }, t('Cancel'))));
   }
   async function add(p) {
@@ -435,4 +435,11 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
 
   render();
   return { el, cleanup() { cancelAuto(); stopWave(); try { rec?.abort(); } catch { } clearTimeout(suggestTimer); } };
+}
+
+function servesPeople(size) {
+  if (size === 'Individual') return t('1 person');
+  const m = size.match(/\((\d+–\d+)\)$/);
+  const n = m ? m[1] : /^(6×6|6″)/.test(size) ? '6–8' : /^(8×8|8″)/.test(size) ? '8–10' : /^9″/.test(size) ? '10–12' : '';
+  return n ? `${n} ${t('people')}` : '';
 }

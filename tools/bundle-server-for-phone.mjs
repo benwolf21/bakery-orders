@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { resolve, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -41,4 +41,6 @@ out += `__require(${JSON.stringify(relative(root, entry))});\n})();\n`;
 const dest = join(root, 'ios/DemoAssets');
 mkdirSync(dest, { recursive: true });
 writeFileSync(join(dest, 'demo-engine.js'), out);
+rmSync(join(dest, 'products'), { recursive: true, force: true });
+cpSync(join(root, 'public/products'), join(dest, 'products'), { recursive: true });
 console.log(`demo-engine.js: ${out.length} bytes, ${modules.size} modules`);

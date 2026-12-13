@@ -1,1 +1,22 @@
-{}
+{
+ "Royal Chocolate": "/products/royal-chocolate.jpg",
+ "Triple Chocolate": "/products/triple-chocolate.jpg",
+ "Black Forest": "/products/black-forest.jpg",
+ "Opera": "/products/opera.jpg",
+ "Napoleon": "/products/napoleon.jpg",
+ "Tiramisu": "/products/tiramisu.jpg",
+ "Mont-Blanc": "/products/mont-blanc.jpg",
+ "St. Honoré": "/products/st-honore.jpg",
+ "Paris-Brest": "/products/paris-brest.jpg",
+ "Lemon Meringue Tart": "/products/lemon-meringue-tart.jpg",
+ "Carrot Cake": "/products/carrot-cake.jpg",
+ "Croissant": "/products/croissant.jpg",
+ "Pain au Chocolat": "/products/pain-au-chocolat.jpg",
+ "Almond Croissant": "/products/almond-croissant.jpg",
+ "Pain au Raisin": "/products/pain-au-raisin.jpg",
+ "Country Sourdough Loaf": "/products/country-sourdough-loaf.jpg",
+ "Chocolate Chip Brioche": "/products/chocolate-chip-brioche.jpg",
+ "Mixed Fruit Tart": "/products/mixed-fruit-tart.jpg",
+ "Tart Tatin": "/products/tart-tatin.jpg",
+ "Pecan Pie": "/products/pecan-pie.jpg"
+}

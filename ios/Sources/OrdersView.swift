@@ -332,16 +332,19 @@ struct OrderRow: View {
         return order.status == "collected" ? t("Picked up") : order.status == "canceled" ? t("Canceled") : ""
     }
     private var dateText: String { When.dayName(String(order.pickupAt.prefix(10)), today: today) }
+    private var who: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(order.customerName.isEmpty ? t("No name") : order.customerName).font(.sized(19, weight: .bold)).fixedSize()
+            if !order.customerPhone.isEmpty { Text(verbatim: prettyPhone(order.customerPhone)).font(.sized(15, weight: .semibold, design: .rounded).monospacedDigit()).foregroundStyle(Theme.grey).fixedSize() }
+        }
+    }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: "#\(order.code)").font(.sized(22, weight: .bold, design: .rounded)).foregroundStyle(Theme.goldDeep)
             HStack(alignment: .top, spacing: 10) {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(order.customerName.isEmpty ? t("No name") : order.customerName).font(.sized(19, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
-                        if !order.customerPhone.isEmpty { Text(verbatim: prettyPhone(order.customerPhone)).font(.sized(15, weight: .semibold, design: .rounded).monospacedDigit()).foregroundStyle(Theme.grey).lineLimit(1) }
-                    }
-                    if showContact, !order.customerPhone.isEmpty { ContactActions(phone: order.customerPhone, size: 34, code: order.code) }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { who; if showContact, !order.customerPhone.isEmpty { ContactActions(phone: order.customerPhone, size: 34, code: order.code) } }
+                    VStack(alignment: .leading, spacing: 8) { who; if showContact, !order.customerPhone.isEmpty { ContactActions(phone: order.customerPhone, size: 34, code: order.code) } }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 9)
                 .background(Theme.goldSoft.opacity(0.55), in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.line, lineWidth: 1.5))

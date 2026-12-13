@@ -57,12 +57,14 @@
 		7CCC224EC47B01C8D7275CA2 /* CakeRequestsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA83638749426B10597116A /* CakeRequestsView.swift */; };
 		7E9ED54899A93CC5216ED15C /* TeamViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BFF1EEF5B1A2A52F31E8FD /* TeamViews.swift */; };
 		7F8E1D5CD71DB0B459725C17 /* ImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8FAEDBC572B8B476076C400 /* ImageStore.swift */; };
+		806BA00012B872702F5F2633 /* products in Resources */ = {isa = PBXBuildFile; fileRef = 12303F9AF7C8280F9A93C6D0 /* products */; };
 		8083E2DD06B1B04FCBC57B5F /* SalesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46CC40FE380E136A8A22823B /* SalesView.swift */; };
 		86B8AAD34EFA4E0B788F1A04 /* StaffModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24F690664CEB1E4BE403DF6 /* StaffModels.swift */; };
 		89A27701B86A78AB3EB06717 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB71A5EFC2BA12E3B47AA838 /* HomeView.swift */; };
 		8BA5B271ED6F65D3E9A4D5FC /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 949A49D2778DFB2DAFAEE9F5 /* Models.swift */; };
 		8CE3D9921BEEA7B2B029523A /* PricesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AC001096E36E1BAC217172A /* PricesView.swift */; };
 		9065C0E4B904DFCDD4427A73 /* InventoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C7EAB5A1718DA3997C64650 /* InventoryView.swift */; };
+		9147C2115DD41C470D1362A3 /* products in Resources */ = {isa = PBXBuildFile; fileRef = 12303F9AF7C8280F9A93C6D0 /* products */; };
 		96DE5F8D223EFD65653BCBF7 /* StringsMore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4DDF4175FF276488048F89E /* StringsMore.swift */; };
 		9A5D6F967CA651A2D356502A /* DemoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AE36038A1AF02020FD00A24 /* DemoEngine.swift */; };
 		9FE3A018A992CD527E074CE0 /* CustomerOrders.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D5547F79A78A5C3E3AB603 /* CustomerOrders.swift */; };
@@ -108,6 +110,7 @@
 		0D9B609BBC9FE7957428F5D1 /* CustomerCheckout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomerCheckout.swift; sourceTree = "<group>"; };
 		0ED436822FC8535F3E8C9293 /* BakeryOrdersCustomer.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = BakeryOrdersCustomer.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		11F96891678D91B570B20369 /* StandingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StandingView.swift; sourceTree = "<group>"; };
+		12303F9AF7C8280F9A93C6D0 /* products */ = {isa = PBXFileReference; lastKnownFileType = folder; name = products; path = DemoAssets/products; sourceTree = SOURCE_ROOT; };
 		18BFF1EEF5B1A2A52F31E8FD /* TeamViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TeamViews.swift; sourceTree = "<group>"; };
 		1AC001096E36E1BAC217172A /* PricesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PricesView.swift; sourceTree = "<group>"; };
 		272FAAA49644163A00829FD5 /* OrderDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrderDetailView.swift; sourceTree = "<group>"; };
@@ -259,6 +262,7 @@
 			isa = PBXGroup;
 			children = (
 				35E92285BC17AE96CD04F4E9 /* demo-engine.js */,
+				12303F9AF7C8280F9A93C6D0 /* products */,
 			);
 			path = DemoAssets;
 			sourceTree = "<group>";
@@ -364,6 +368,7 @@
 			files = (
 				C610274977299618071E949A /* Assets.xcassets in Resources */,
 				A3E66EDC2A8EE1A3B08557A4 /* demo-engine.js in Resources */,
+				806BA00012B872702F5F2633 /* products in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -373,6 +378,7 @@
 			files = (
 				6D8C4B0AD02C7ACC378E1602 /* Assets.xcassets in Resources */,
 				2B7256D5DCA2D9AC54C672C6 /* demo-engine.js in Resources */,
+				9147C2115DD41C470D1362A3 /* products in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

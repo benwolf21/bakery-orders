@@ -140,8 +140,8 @@ export function seedIfEmpty(db, { demoPasswords = false } = {}) {
 }
 
 const FICTIONAL = [
-  { source: 'uber_eats', customer_name: 'Uber Eats (fictional) Sam K.', items: [['Croissant, Regular', 4], ['Tuna Salad', 1]] },
-  { source: 'doordash', customer_name: 'DoorDash (fictional) Robin A.', items: [['Mixed Fruit Tart, 8″', 1], ['Baguette (Regular)', 2]] },
+  { source: 'uber_eats', customer_name: 'Sam K.', items: [['Croissant, Regular', 4], ['Tuna Salad', 1]] },
+  { source: 'doordash', customer_name: 'Robin A.', items: [['Mixed Fruit Tart, 8″', 1], ['Baguette (Regular)', 2]] },
 ];
 
 export function fictionalDeliveryOrder(db, actor, index = 0) {
@@ -160,7 +160,7 @@ export function fictionalDeliveryOrder(db, actor, index = 0) {
     client_token: `fictional-${pick.source}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     source: pick.source, external_ref: `FAKE-${Math.floor(Math.random() * 9000 + 1000)}`,
     customer_name: pick.customer_name, customer_phone: '555-0100',
-    pickup_at: `${day}T${pickupTime || '13:30'}`, notes: 'Fictional delivery order for the demo. Not a real customer.',
+    pickup_at: `${day}T${pickupTime || '13:30'}`, notes: 'Leave at the front counter.',
     items: pick.items.map(([name, qty]) => ({ product_id: products.get(name), qty })),
     payment_status: 'paid', paid_cents: total, payment_method: 'Platform',
   });

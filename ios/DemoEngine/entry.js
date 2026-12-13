@@ -1,7 +1,7 @@
 import './shims/globals.js';
 import * as httpShim from './shims/http.js';
 import { createApp } from '../../server/index.js';
-import { createOrder, taskAction } from '../../server/orders.js';
+import { createOrder, taskAction, collectOrder } from '../../server/orders.js';
 import { getSettings } from '../../server/db.js';
 import { localNow, addDays } from '../../server/util.js';
 import { openDb } from '../../server/db.js';
@@ -41,13 +41,23 @@ function seedSampleOrders(db) {
   const make = (name, phone, day, time, items, pay) => createOrder(db, counter, { client_token: `demo-${name}`, customer_name: name, customer_phone: phone, pickup_at: `${day}T${time}`,
     items: items.map(([n, qty, instructions]) => ({ product_id: product(n), qty, instructions: instructions || '' })), ...pay });
   const unpaid = { payment_status: 'unpaid', paid_cents: 0, payment_method: '' };
-  const first = make('Dana L. (sample)', '310-555-0101', openDay(1), '10:00', [['Petit Pain Cake, 8″', 1, 'Write "Happy Birthday Noa"'], ['Mixed Fruit Tart, 8″', 1], ['Baguette (Regular)', 4]], { payment_status: 'partial', paid_cents: 5000, payment_method: 'Cash' }).order;
-  make('Office lunch (sample)', '310-555-0102', openDay(2), '12:00', [['Catering Mini Croissant', 40], ['Catering Caesar Salad, Big', 2], ['Catering Cheese Platter', 1]], unpaid);
-  const today = later ? openDay(0) : openDay(1);
-  make('Avi M. (sample)', '310-555-0103', today, later ? '13:30' : '09:30', [['Avocado Toast', 2], ['Add Avocado', 2], ['Baked Eggs Provençal', 1]], { payment_status: 'paid', paid_cents: undefined, payment_method: 'Card' });
-  const ready = make('Rachel B. (sample)', '310-555-0104', openDay(1), '08:00', [['Brioche Loaf, Regular', 3], ['Seeded Brioche, Regular', 2]], { payment_status: 'paid', paid_cents: undefined, payment_method: 'Card' }).order;
+  const first = make('Dana L.', '310-555-0101', openDay(1), '10:00', [['Royal Chocolate, 8×8', 1, 'Write "Happy Birthday Noa"'], ['Mixed Fruit Tart, 8″', 1], ['Croissant, Regular', 4]], { payment_status: 'partial', paid_cents: 5000, payment_method: 'Cash' }).order;
+  make('Office lunch', '310-555-0102', openDay(2), '12:00', [['Croissant, Mini', 40], ['Pain au Chocolat, Mini', 30], ['Almond Croissant, Mini', 20], ['Catering Caesar Salad, Big', 2]], unpaid);
+  const paid = { payment_status: 'paid', paid_cents: undefined, payment_method: 'Card' };
+  const minutes = Number(now.slice(11, 13)) * 60 + Number(now.slice(14, 16));
+  const slot = (k) => { const m = Math.ceil((minutes + 30 + k * 30) / 15) * 15; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const todayOrder = (k, ...args) => { try { return make(args[0], args[1], openDay(0), slot(k), args[2], args[3]).order; } catch { return make(args[0], args[1], openDay(1), later ? '13:30' : `${9 + k}:30`, args[2], args[3]).order; } };
+  todayOrder(0, 'Avi M.', '310-555-0103', [['Pain au Chocolat, Regular', 2], ['Almond Croissant, Regular', 2], ['Pain au Raisin, Regular', 1]], paid);
+  const pickedUp = todayOrder(1, 'Marc D.', '310-555-0106', [['Opera, 6×6', 1, 'Write "Bravo Julie"'], ['Croissant, Regular', 2]], paid);
+  for (const task of pickedUp.tasks) taskAction(db, person(task.department_slug), task.id, 'ready');
+  try { collectOrder(db, counter, pickedUp.id); } catch {}
+  const readyToday = todayOrder(2, 'Léa S.', '310-555-0107', [['Tart Tatin, 8″', 1], ['Pecan Pie, 8″', 1]], paid);
+  for (const task of readyToday.tasks) taskAction(db, person(task.department_slug), task.id, 'ready');
+  const waiting = todayOrder(3, 'Sophie R.', '310-555-0108', [['Paris-Brest, 9″', 1], ['St. Honoré, 6″', 1, 'Write "Joyeux anniversaire"']], { payment_status: 'partial', paid_cents: 3000, payment_method: 'Cash' });
+  for (const task of waiting.tasks) taskAction(db, person(task.department_slug), task.id, 'start');
+  const ready = make('Rachel B.', '310-555-0104', openDay(1), '08:00', [['Chocolate Chip Brioche', 3], ['Country Sourdough Loaf', 2]], { payment_status: 'paid', paid_cents: undefined, payment_method: 'Card' }).order;
   for (const task of ready.tasks) taskAction(db, person('bread'), task.id, 'ready');
-  const started = make('Tomer K. (sample)', '310-555-0105', openDay(1), '11:00', [['Black Forest, ½ sheet (30–50)', 1, 'Write "Congratulations"']], { payment_status: 'partial', paid_cents: 8000, payment_method: 'Zelle' }).order;
+  const started = make('Tomer K.', '310-555-0105', openDay(1), '11:00', [['Black Forest, ½ sheet (30–50)', 1, 'Write "Congratulations"']], { payment_status: 'partial', paid_cents: 8000, payment_method: 'Zelle' }).order;
   for (const task of started.tasks) taskAction(db, person('cakes'), task.id, 'start');
   for (const task of first.tasks.filter((t) => t.department_slug === 'bread')) taskAction(db, person('bread'), task.id, 'acknowledge');
 }

@@ -56,11 +56,19 @@ Run it on an iPhone simulator and tap "Demo on this phone (no Wi-Fi needed)". Se
 
 ## Screenshots
 
-From the iPhone app in demo mode (product photos are optional; without one a product shows a plain icon).
+From the iPhone app, each in a different colour theme. Product and cake photos are from Wikimedia Commons under free licences ([credits](CREDITS.md)).
 
-| Orders | Order | New order | More |
-| --- | --- | --- | --- |
-| ![Orders for tomorrow](docs/screenshots/orders.png) | ![One order with its items and balance](docs/screenshots/order-detail.png) | ![New order product tiles](docs/screenshots/new-order.png) | ![More: languages and today's summary](docs/screenshots/more-settings.png) |
+| Orders | Order | New order |
+| --- | --- | --- |
+| ![Today's orders with call, text and email buttons](docs/screenshots/orders.png) | ![One order with call, text and email](docs/screenshots/order-detail.png) | ![New order with product photos](docs/screenshots/new-order.png) |
+
+| Cake sizes | Voice order | My station |
+| --- | --- | --- |
+| ![Choosing a cake size, with how many people each serves](docs/screenshots/cake-sizes.png) | ![Taking an order by voice](docs/screenshots/voice-order.png) | ![The bakery station's make list](docs/screenshots/my-station.png) |
+
+| Custom cake request | Customers | More |
+| --- | --- | --- |
+| ![A wedding cake request with the customer's photos](docs/screenshots/cake-request.png) | ![Customers with order counts and points](docs/screenshots/customers.png) | ![Today's summary and languages](docs/screenshots/more-settings.png) |
 
 ## How I built it
 

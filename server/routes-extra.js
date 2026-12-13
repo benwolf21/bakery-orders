@@ -50,7 +50,8 @@ export function registerExtraRoutes(route, { db, send, publish, settingsNow, coo
   };
   const sendPhoto = async (res, file) => {
     try {
-      const data = await readFile(join(db.photoDir, file.replace(/[^\w.-]/g, '')));
+      const name = file.replace(/[^\w.-]/g, '');
+      const data = await readFile(name.startsWith('inspo-') ? new URL(`../public/products/inspo/${name.slice(6)}`, import.meta.url) : join(db.photoDir, name));
       res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=604800' });
       res.end(data);
     } catch { throw notFound('No such picture.'); }

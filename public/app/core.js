@@ -297,6 +297,8 @@ function beep() {
 
 // ───── Icons (simple stand-ins for the iPhone's symbols) ─────
 const ICONS = {
+  message: '<path d="M4 5h16v11H9l-5 4z"/>',
+  envelope: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   'plus.circle.fill': '<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M12 7v10M7 12h10" stroke="var(--tabbg, #fff)" stroke-width="2.4"/>',

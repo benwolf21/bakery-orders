@@ -11,6 +11,7 @@ const CAKES = [
   ['Tropézienne', [['9″', 50]]], ['Lemon Meringue', [['8″', 40], ['9″', 45]]],
   ['Chocolate Mousse Dome', [['6″', 40], ['8″', 60], ['9″', 70]]], ['Paris-Brest', [['9″', 50]]],
 ];
+for (const cake of CAKES) if (!['Raspberry Charlotte', 'Mango Passion'].includes(cake[0])) cake[1].unshift(['Individual', 7]);
 
 const TARTS = [
   ['Apple Custard Tart', [['8″', 40], ['9″', 45]]], ['Pistachio Tart', [['8″', 55], ['9″', 65]]], ['Mixed Fruit Tart', [['8″', 40], ['9″', 45]]],
@@ -162,8 +163,8 @@ export const OPENING_HOURS = {
 
 export const BAKERY = {
   name: 'Petit Pain Bakery',
-  tagline: 'French bakery and café (a fictional bakery for this demo)',
-  address: '100 Example Street, Springfield',
+  tagline: 'French bakery and café',
+  address: '100 Main Street, Springfield',
   phone: '(555) 010-0100',
   email: 'hello@example.com',
   website: 'https://www.example.com',

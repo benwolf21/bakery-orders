@@ -194,14 +194,19 @@ struct TimeClockView: View {
     @State private var hours: HoursReport?
     @State private var error: String?
     @State private var busy = false
-    private var personId: Int { UserDefaults.standard.integer(forKey: "personId") }
+    @AppStorage("personId") private var personId = 0
     private var personName: String { session.boot?.people?.first { $0.id == personId }?.name ?? "" }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if personId == 0 {
-                    Text(t("Pick your name at the top first.")).font(.sized(17, weight: .semibold)).padding(16).frame(maxWidth: .infinity, alignment: .leading).background(.white, in: RoundedRectangle(cornerRadius: 14))
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(t("Who are you?")).font(Theme.serif(24))
+                        ForEach(session.boot?.people ?? []) { p in
+                            Button { personId = p.id } label: { HStack { Image(systemName: "person.crop.circle"); Text(p.name); Spacer(); Image(systemName: "chevron.right").font(.sized(13, weight: .bold)) }.frame(minHeight: 44) }.buttonStyle(.plain).font(.sized(17, weight: .semibold))
+                        }
+                    }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(.white, in: RoundedRectangle(cornerRadius: 14))
                 } else {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(personName).font(Theme.serif(24))
@@ -228,7 +233,7 @@ struct TimeClockView: View {
             }.padding(14)
         }
         .background(Theme.paper).brandedBar("Time clock", back: true)
-        .task { await load() }
+        .task(id: personId) { await load() }
         .refreshable { await load() }
     }
 

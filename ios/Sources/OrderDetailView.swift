@@ -116,8 +116,7 @@ struct OrderDetailView: View {
             else { Button(t("Pick up")) { Task { await collect(confirm: false) } }.buttonStyle(BlackButton(big: true)); Button(t("Back to open")) { Task { await reopen() } }.buttonStyle(OutlineButton()) }
             HStack(spacing: 10) { Button(t("Edit order")) { editing = true }.buttonStyle(OutlineButton()); Button(t("Cancel order")) { showCancel = true }.buttonStyle(OutlineButton()) }
         }
-        ReceiptLink(path: "/api/orders/\(o.id)/receipt", orderId: o.id)
-        if live { ShareLink(item: confirmation(o)) { Label(t("Share confirmation"), systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 48) }.buttonStyle(.plain).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.black, lineWidth: 2)).font(.sized(17, weight: .semibold)).foregroundStyle(Theme.black) }
+        SendToCustomer(phone: o.customerPhone, subject: "\(session.boot?.bakery.name ?? Brand.name) · #\(o.code)", message: confirmation(o))
         if live { Button { Task { await LabelPrinter.print(orderId: o.id, session: session) } } label: { Label(t("Print labels"), systemImage: "tag").frame(maxWidth: .infinity, minHeight: 48) }.buttonStyle(.plain).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.black, lineWidth: 2)).font(.sized(17, weight: .semibold)).foregroundStyle(Theme.black) }
         if live { Button { MakeList.printTicket(o, code: o.code, when: When.pickup(o.pickupAt, today: today)) } label: { Label(t("Print ticket"), systemImage: "printer").frame(maxWidth: .infinity, minHeight: 48) }.buttonStyle(.plain).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.black, lineWidth: 2)).font(.sized(17, weight: .semibold)).foregroundStyle(Theme.black) }
         if o.status == "collected" || o.status == "canceled" { Button(o.status == "collected" ? t("Undo: not picked up") : t("Restore order")) { Task { await reopen() } }.buttonStyle(OutlineButton()) }
@@ -214,5 +213,24 @@ struct OrderDetailView: View {
         do { try await session.api.send("POST", "/api/orders/\(orderId)/payments", body: ["amount_cents": amount, "method": method, "note": payNote]); amountText = ""; payNote = ""; session.show(t("Payment recorded.")) }
         catch let e as ApiError { payError = e.fields["amount_cents"] ?? e.fields["note"] ?? e.message } catch { }
         await load()
+    }
+}
+
+struct SendToCustomer: View {
+    let phone: String; let subject: String; let message: String
+    private func go(_ url: String) { if let u = URL(string: url) { UIApplication.shared.open(u) } }
+    private func q(_ v: String) -> String { v.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "" }
+    var body: some View {
+        HStack(spacing: 10) {
+            Button { go("tel:\(phone.filter { $0.isNumber || $0 == "+" })") } label: { pill(t("Call"), "phone.fill", contactColor("phone.fill")) }
+            Button { go("sms:\(phone.filter { $0.isNumber || $0 == "+" })&body=\(q(message))") } label: { pill(t("Text"), "message.fill", contactColor("message.fill")) }
+            Button { go("mailto:?subject=\(q(subject))&body=\(q(message))") } label: { pill(t("Email"), "envelope.fill", contactColor("envelope.fill")) }
+        }.buttonStyle(.plain)
+    }
+    private func pill(_ title: String, _ icon: String, _ tint: Color) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white).frame(width: 30, height: 30).background(tint, in: RoundedRectangle(cornerRadius: 8))
+            Text(title)
+        }.frame(maxWidth: .infinity, minHeight: 48).background(.white, in: RoundedRectangle(cornerRadius: 12)).overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.black, lineWidth: 2)).font(.sized(17, weight: .semibold)).foregroundStyle(Theme.black)
     }
 }

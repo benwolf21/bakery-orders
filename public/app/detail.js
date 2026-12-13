@@ -54,7 +54,7 @@ function orderDetailScreen(orderId) {
       if (o.status === 'open') box.append(h('div', { class: 'row' }, btn(t('Mark ready'), 'gold', () => markReady(), { big: true }), btn(t('Pick up'), 'black', () => collect(false), { big: true })));
       else box.append(btn(t('Pick up'), 'black', () => collect(false), { big: true }), btn(t('Back to open'), 'outline', () => run(() => api.send('POST', `/api/orders/${orderId}/reopen`))));
       box.append(h('div', { class: 'row' }, btn(t('Edit order'), 'outline', () => edit()), btn(t('Cancel order'), 'outline', () => cancel())));
-      box.append(btn([icon('square.and.arrow.up', 18), t('Share confirmation')], 'outline', () => share()));
+      box.append(h('div', { class: 'row' }, btn([icon('phone.fill', 18), t('Call')], 'outline', () => { location.href = `tel:${(order.customer_phone || '').replace(/[^0-9+]/g, '')}`; }), btn([icon('message', 18), t('Text')], 'outline', () => share('sms')), btn([icon('envelope', 18), t('Email')], 'outline', () => share('mail'))));
       box.append(btn([icon('printer', 18), t('Print ticket')], 'outline', () => MakeList.printTicket(o, code())));
     }
     if (o.status === 'collected' || o.status === 'canceled') box.append(btn(o.status === 'collected' ? t('Undo: not picked up') : t('Restore order'), 'outline', () => run(() => api.send('POST', `/api/orders/${orderId}/reopen`))));
@@ -127,7 +127,7 @@ function orderDetailScreen(orderId) {
     const screen = newOrderScreen({ editing: order, tabs: null, onDone: () => { screen.cleanup(); sheet.remove(); load(); } });
     sheet.append(screen.el);
   }
-  async function share() {
+  async function share(via) {
     const o = order, p = When.parts(o.pickup_at);
     const when = p ? `${NAMES.days.en[p.weekday]} ${NAMES.months.en[p.m - 1]} ${p.d} · ${When.clock(p.time)}` : o.pickup_at;
     const lines = [`${session.boot?.bakery.name || 'Petit Pain Bakery'} · Pickup number ${code()}`, `Pickup: ${when}`, ''];
@@ -135,7 +135,8 @@ function orderDetailScreen(orderId) {
     lines.push('', `Total: ${money(o.total_cents)}` + (o.payment_status === 'paid' ? ' · Paid' : o.balance_cents > 0 ? ` · ${money(o.balance_cents)} due at pickup` : ''));
     const b = session.boot?.bakery; if (b) lines.push('', b.address, b.phone);
     const text = lines.join('\n');
-    try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast(t('Share confirmation') + ' ✓', { quick: true }); } } catch { }
+    const subject = `${session.boot?.bakery.name || 'Petit Pain Bakery'} · #${code()}`;
+    location.href = via === 'sms' ? `sms:${(o.customer_phone || '').replace(/[^0-9+]/g, '')}?&body=${encodeURIComponent(text)}` : `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
   }
   function shrinkPhoto(file) {
     return new Promise((resolve) => {

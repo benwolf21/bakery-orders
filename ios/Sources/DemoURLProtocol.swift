@@ -10,6 +10,7 @@ final class DemoURLProtocol: URLProtocol {
     override func startLoading() {
         guard let url = request.url else { return }
         if url.path.hasPrefix("/products/") { return serveBundledFile(url) }
+        if url.path.contains("/photos/inspo-"), let name = url.path.components(separatedBy: "/photos/inspo-").last, let u = URL(string: "/products/inspo/" + name, relativeTo: url) { return serveBundledFile(u.absoluteURL) }
         var path = url.path
         if let query = url.query { path += "?" + query }
         var body = request.httpBody

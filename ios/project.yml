@@ -24,6 +24,9 @@ targets:
     sources:
       - path: Sources
       - path: DemoAssets/demo-engine.js
+      - path: DemoAssets/products
+        type: folder
+        buildPhase: resources
     info:
       path: Sources/Info.plist
       properties:
@@ -59,6 +62,9 @@ targets:
         excludes:
           - Info.plist
       - path: DemoAssets/demo-engine.js
+      - path: DemoAssets/products
+        type: folder
+        buildPhase: resources
     info:
       path: CustomerApp/Info.plist
       properties:

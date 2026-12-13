@@ -263,7 +263,7 @@ function signInScreen(done) {
     h('details', { open: true }, h('summary', { style: { fontSize: '17px', fontWeight: 600, padding: '8px 0', cursor: 'pointer', textAlign: 'left' } }, t('Sign in')),
       h('div', { class: 'col', style: { gap: '12px', paddingTop: '10px' } }, user, pass, btn(t('Sign in'), 'black', () => go(user.input.value, pass.input.value)))),
     h('div', { class: 'small', style: { paddingTop: '14px' } },
-      h('div', null, '100 Example Street, Springfield · (555) 010-0100'),
+      h('div', null, '100 Main Street, Springfield · (555) 010-0100'),
       h('div', null, t('Sunday to Thursday 7:00 AM to 6:00 PM · Friday 7:00 AM to 2:00 PM · Saturday closed')),
       h('div', null, t('Every pastry is marked dairy or parve.'))));
 }
