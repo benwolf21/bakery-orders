@@ -1,0 +1,10 @@
+data/*.sqlite*
+node_modules/
+.DS_Store
+ios/build-sim/
+ios/build-sim-customer/
+ios/build-device/
+ios/build/
+ios/Vendor/WhisperKit/.build/
+data/backups/
+ios/DemoAssets/
