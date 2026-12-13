@@ -60,15 +60,15 @@ From the iPhone app, each in a different colour theme. Product and cake photos a
 
 | Orders | Order | New order |
 | --- | --- | --- |
-| ![Today's orders with call, text and email buttons](docs/screenshots/orders.png) | ![One order with call, text and email](docs/screenshots/order-detail.png) | ![New order with product photos](docs/screenshots/new-order.png) |
+| <img src="docs/screenshots/orders.png" alt="Today's orders with call, text and email buttons" width="260"> | <img src="docs/screenshots/order-detail.png" alt="One order with call, text and email" width="260"> | <img src="docs/screenshots/new-order.png" alt="New order with product photos" width="260"> |
 
 | Cake sizes | Voice order | My station |
 | --- | --- | --- |
-| ![Choosing a cake size, with how many people each serves](docs/screenshots/cake-sizes.png) | ![Taking an order by voice](docs/screenshots/voice-order.png) | ![The bread baker's make list](docs/screenshots/my-station.png) |
+| <img src="docs/screenshots/cake-sizes.png" alt="Choosing a cake size, with how many people each serves" width="260"> | <img src="docs/screenshots/voice-order.png" alt="Taking an order by voice" width="260"> | <img src="docs/screenshots/my-station.png" alt="The bread baker's make list" width="260"> |
 
 | Custom cake request | Customers | More |
 | --- | --- | --- |
-| ![A wedding cake request with the customer's photos](docs/screenshots/cake-request.png) | ![Customers with order counts and points](docs/screenshots/customers.png) | ![Today's summary and languages](docs/screenshots/more-settings.png) |
+| <img src="docs/screenshots/cake-request.png" alt="A wedding cake request with the customer's photos" width="260"> | <img src="docs/screenshots/customers.png" alt="Customers with order counts and points" width="260"> | <img src="docs/screenshots/more-settings.png" alt="Today's summary and languages" width="260"> |
 
 ## How I built it
 
