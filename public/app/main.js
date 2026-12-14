@@ -16,7 +16,15 @@ function splash(text) {
 }
 
 function route() {
-  if (!session.me) { mount(signInScreen(() => { location.hash = '#/new'; route(); })); return; }
+  if (!session.me) {
+    mount(signInScreen(() => {
+      // A shared tablet may still have the previous employee selected.
+      session.personId = 0;
+      const target = session.fixedStationId ? '#/station' : '#/new';
+      if (location.hash === target) route(); else location.hash = target;
+    }));
+    return;
+  }
   if (!session.boot) {
     mount(h('div', { class: 'splash' }, spinner(), h('div', { class: 'grey' }, t('Loading the menu…')), btn(t('Try again'), 'outline', async () => { await session.loadBoot(); route(); }, { inline: true })));
     session.loadBoot().then(() => { if (session.boot) route(); });
@@ -55,7 +63,7 @@ window.addEventListener('person-changed', () => {
   await loadStrings();
   mount(splash());
   await session.start();
-  if (!location.hash || location.hash === '#') location.hash = '#/new';
+  if (!location.hash || location.hash === '#') location.hash = session.me && session.fixedStationId ? '#/station' : '#/new';
   route();
   if ('serviceWorker' in navigator) { /* the page needs the server for orders, so there is nothing to cache offline */ }
 })();
