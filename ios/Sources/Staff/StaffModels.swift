@@ -34,7 +34,10 @@ struct StockList: Codable { let items: [StockItem] }
 struct StockLogRow: Codable, Identifiable { let id: Int; let change: Double; let reason: String; let byName: String; let at: String }
 struct StockLog: Codable { let log: [StockLogRow] }
 
-struct ProdOrder: Codable, Identifiable { let orderId: Int; let number: Int; let customer: String; let time: String; let qty: Int; let instructions: String; let made: Bool; let kind: String; let customerFlags: CustomerFlags?; var id: String { "\(orderId)-\(instructions)-\(qty)" } }
+// The production endpoint returns only these two fields. Full order details
+// use CustomerFlags, which also requires diet and tags.
+struct ProductionFlags: Codable { let notes: String; let allergens: [String] }
+struct ProdOrder: Codable, Identifiable { let orderId: Int; let number: Int; let customer: String; let time: String; let qty: Int; let instructions: String; let made: Bool; let kind: String; let customerFlags: ProductionFlags?; var id: String { "\(orderId)-\(instructions)-\(qty)" } }
 struct CustomerFlags: Codable, Hashable { let notes: String; let allergens: [String]; let diet: [String]; let tags: [String] }
 struct ProdLine: Codable, Identifiable { let productId: Int?; let name: String; let family: String; let label: String; let qty: Int; let made: Int; let earliest: String; let orders: [ProdOrder]; var id: String { name } }
 struct ProdSection: Codable, Identifiable { let departmentId: Int; let slug: String; let name: String; let totalQty: Int; let madeQty: Int; let orderCount: Int; let lines: [ProdLine]; var id: Int { departmentId } }
