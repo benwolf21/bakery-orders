@@ -1,5 +1,35 @@
 'use strict';
 
+// Invalidate by request generation. In A → B → A, the first A is still stale.
+function orderSearch(get, update) {
+  let generation = 0;
+  let timer;
+  function cancel() {
+    generation++;
+    clearTimeout(timer);
+  }
+  function start(text) {
+    cancel();
+    const query = text.trim();
+    const id = generation;
+    if (!query) return update(null, null);
+    update('loading', null);
+    timer = setTimeout(async () => {
+      let response;
+      try {
+        response = await get('/api/orders?q=' + encodeURIComponent(query));
+      } catch {
+        if (id === generation) update('failed', null);
+        return;
+      }
+      if (id !== generation) return;
+      if (!Array.isArray(response?.orders)) update('failed', null);
+      else update(null, response.orders);
+    }, 300);
+  }
+  return { start, cancel };
+}
+
 // The Front tab: every order, by pickup day. With fixedStation it is "My orders" for that station.
 function ordersScreen({ fixedStation = null, onSwap = null, tabs = 'front' } = {}) {
   const stationsMode = fixedStation !== null;
@@ -10,7 +40,12 @@ function ordersScreen({ fixedStation = null, onSwap = null, tabs = 'front' } = {
   let results = null;
   let error = null;
   let picked = false;
-  let searchTimer = null;
+  let searchState = null;
+  const lookup = orderSearch(path => api.get(path), (state, orders) => {
+    searchState = state;
+    results = orders;
+    paintAll();
+  });
   let filter = store.get('orderFilter', 'all');
   let compact = store.get('compactCards', false);
 
@@ -87,12 +122,7 @@ function ordersScreen({ fixedStation = null, onSwap = null, tabs = 'front' } = {
 
   function onSearch(text) {
     query = text; clearBtn.classList.toggle('hidden', !text);
-    clearTimeout(searchTimer);
-    const q = text.trim();
-    if (!q) { results = null; paintAll(); return; }
-    searchTimer = setTimeout(async () => {
-      try { const r = await api.get('/api/orders?q=' + encodeURIComponent(q)); if (searchInput.value.trim() === q) { results = r.orders; paintAll(); } } catch { }
-    }, 300);
+    lookup.start(text);
   }
 
   function paintFilterBtn() {
@@ -110,7 +140,7 @@ function ordersScreen({ fixedStation = null, onSwap = null, tabs = 'front' } = {
   function paintStrip(scrollSelected) {
     const keep = stripBox.firstChild ? stripBox.firstChild.scrollLeft : 0;
     clear(stripBox);
-    if (!dash || results) return;
+    if (!dash || results || searchState) return;
     const today = dash.now.slice(0, 10);
     const strip = h('div', { class: 'strip' });
     for (const date of stripDays(dash)) {
@@ -124,6 +154,12 @@ function ordersScreen({ fixedStation = null, onSwap = null, tabs = 'front' } = {
 
   function paintList() {
     clear(listBox);
+    if (searchState === 'loading') { listBox.append(spinner()); return; }
+    if (searchState === 'failed') {
+      listBox.append(h('div', { role: 'alert' }, errBox(t('Search failed. Check your connection and try again.'))),
+        btn(t('Try again'), 'outline', () => { searchInput.focus(); onSearch(searchInput.value); }, { inline: true }));
+      return;
+    }
     if (error) listBox.append(errBox(error));
     if (!dash) { if (!error) listBox.append(spinner()); return; }
     const cur = current();
@@ -160,7 +196,11 @@ function ordersScreen({ fixedStation = null, onSwap = null, tabs = 'front' } = {
       const d = await api.get('/api/dashboard');
       dash = d; loadedAt = Date.now(); store.set('dash', d); session.alerts = d.alerts; error = null;
       if (!picked) { picked = true; tab = firstBusy(d); }
-      if (session.ordersTab && !stationsMode) { tab = session.ordersTab; session.ordersTab = null; searchInput.value = ''; query = ''; results = null; }
+      if (session.ordersTab && !stationsMode) {
+        tab = session.ordersTab; session.ordersTab = null;
+        lookup.cancel(); searchState = null; results = null;
+        searchInput.value = query = ''; clearBtn.classList.add('hidden');
+      }
     } catch (e) { if (!dash) error = e.message; }
     paintAll(true);
   }
@@ -168,5 +208,5 @@ function ordersScreen({ fixedStation = null, onSwap = null, tabs = 'front' } = {
   paintAll(true);
   load();
   const off = onTick(() => { if (!document.hidden) load(); });
-  return { el, cleanup() { off(); outbox.cleanup?.(); } };
+  return { el, cleanup() { lookup.cancel(); off(); outbox.cleanup?.(); } };
 }
