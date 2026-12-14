@@ -55,6 +55,14 @@ Run `node --test --test-name-pattern='calendar rejects|pickup dates|pickup minut
 
 If a customer reports this issue, confirm the intended date before changing an existing order. Validation applies to new submissions and edits. It leaves earlier records untouched.
 
+## Why does a repeat schedule show a pickup the kitchen never received?
+
+A standing order records each date it tried to generate, including closed days. The old preview treated those attempts as pickups. The API now lists up to three distinct dates from open or ready orders, using the current pickup date after a reschedule. A canceled or collected order drops out of the preview. Stopping the schedule leaves existing orders in place.
+
+Check the original order before entering a replacement. If the shop requires a phone number, an active schedule now needs one too. Correcting a schedule does not automatically retry previously skipped days.
+
+Run `node --test --test-name-pattern='standing pickup' test/workflow.test.js` to follow a simulated café order through a closure, cancellation, collection and reschedule. The tests also verify that rerunning generation creates no duplicate orders.
+
 ## Check a translation change
 
 Run `node --test test/catalog-generation.test.js test/localization.test.js` with Python 3 available. The first test rebuilds both catalogs in a temporary directory and compares each with its checked-in version. The second verifies the arguments in translated messages and the behavior of search results. The generator check skips locally when `python3` is unavailable.
