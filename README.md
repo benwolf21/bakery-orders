@@ -44,7 +44,7 @@ See [FEATURES.md](FEATURES.md) for the full list and what is not done yet.
 - **Android app:** Kotlin and Jetpack Compose (Android 8 or newer), in `android/`. It does what the counter and the sections do on the iPhone: today, tomorrow and later orders, new orders with product photos and pickup times from the opening hours, each section's tickets, order details with payments, live updates over server-sent events, orders saved on the phone while offline, and the same four languages, reading the same translation file as the web app. OkHttp for the network, kotlinx.serialization for JSON, Coil for photos.
 - **Browser version:** the server also serves the staff screens as a web page (`public/app`).
 - **Live demo in the browser:** `tools/build-web-demo.mjs` packs the same server into a service worker (`web/sw.js`) that answers the web page's requests inside the browser, with SQLite compiled to WebAssembly ([sql.js](https://github.com/sql-js/sql.js), MIT licence, in `web/vendor`). Each visitor's bakery is saved in the browser (IndexedDB), and opening the demo address with `?reset` at the end gives a fresh one. It is published to GitHub Pages.
-- **Tests:** 110 automated server, navigation and catalog tests in 7 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends.
+- **Tests:** 113 automated server, navigation and catalog tests in 7 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends.
 
 ## Run it
 
@@ -74,7 +74,9 @@ cd android && ./gradlew installDebug
 
 The emulator reaches the demo server at `10.0.2.2:3000` and signs in by itself. See [android/README.md](android/README.md).
 
-`npm start` is for real use: it creates the accounts once with random passwords and prints them. Data lives in `data/bakery.sqlite`, with a backup every 3 hours in `data/backups/`.
+`npm start` is for real use: it creates the accounts once with random passwords and prints them. Data lives in `data/bakery.sqlite`, with a backup every 3 hours in `data/backups/`. A second backup in the same hour replaces the previous snapshot only after the new one finishes.
+
+For a recovery drill, stop the test server and restore into a disposable directory with `node tools/restore-backup.mjs path/to/backup.sqlite path/to/practice.sqlite`. Verify the order count and open tickets before switching over. An existing target is copied aside first. If that recovery name already exists or a nonempty write-ahead log is present, the restore stops. Keep database files and their sidecars together and verify a clean SQLite checkpoint before retrying.
 
 ## Screenshots
 

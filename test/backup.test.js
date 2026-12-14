@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -51,4 +51,53 @@ test('restore: a backup puts yesterday back, the current database is set aside, 
   const bad = join(dir, 'bad.sqlite'); writeFileSync(bad, 'not a database');
   assert.throws(() => restoreBackup(bad, live));
   assert.throws(() => restoreBackup(join(dir, 'missing.sqlite'), live), /No such backup/);
+});
+
+function temporaryLedger(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'bakery-recovery-'));
+  const db = new DatabaseSync(':memory:');
+  t.after(() => { db.close(); rmSync(dir, { recursive:true, force:true }); });
+  db.exec('CREATE TABLE orders(id INTEGER PRIMARY KEY); INSERT INTO orders VALUES(1)');
+  return {dir, db, now:new Date('2026-11-03T04:00:00Z')};
+}
+
+test('a failed repeat backup preserves the previous snapshot for that hour', t => {
+  const {dir, db, now} = temporaryLedger(t);
+  const file = backupNow(db, dir, 3, now);
+  const before = readFileSync(file);
+  db.exec('BEGIN');
+  assert.throws(() => backupNow(db, dir, 3, now), /transaction/i);
+  db.exec('ROLLBACK');
+  assert.deepEqual(readFileSync(file), before);
+  assert.deepEqual(readdirSync(dir), ['2026-11-03-04.sqlite']);
+  db.exec('INSERT INTO orders VALUES(2)');
+  assert.equal(backupNow(db, dir, 3, now), file);
+  const copy = new DatabaseSync(file);
+  try { assert.equal(copy.prepare('SELECT COUNT(*) AS n FROM orders').get().n, 2); }
+  finally { copy.close(); }
+});
+
+test('repeating a restore in the same second cannot overwrite a recovery file', t => {
+  const {dir, db, now} = temporaryLedger(t);
+  const backup = backupNow(db, dir, 3, now);
+  const live = join(dir, 'current.sqlite');
+  const earlier = new DatabaseSync(live);
+  earlier.exec('CREATE TABLE orders(id INTEGER PRIMARY KEY); INSERT INTO orders VALUES(7)');
+  earlier.close();
+  const saved = restoreBackup(backup, live, now).setAside;
+  const before = readFileSync(saved);
+  assert.throws(() => restoreBackup(backup, live, now), {code:'EEXIST'});
+  assert.deepEqual(readFileSync(saved), before);
+  assert.deepEqual(readFileSync(live), readFileSync(backup));
+});
+
+test('restore stops before discarding a pending write-ahead log', t => {
+  const {dir, db, now} = temporaryLedger(t);
+  const backup = backupNow(db, dir, 3, now);
+  const live = join(dir, 'current.sqlite');
+  writeFileSync(live, 'previous data');
+  writeFileSync(live + '-wal', 'pending changes');
+  assert.throws(() => restoreBackup(backup, live, now), /write-ahead log/i);
+  assert.equal(readFileSync(live, 'utf8'), 'previous data');
+  assert.equal(readFileSync(live + '-wal', 'utf8'), 'pending changes');
 });
