@@ -8,3 +8,4 @@ ios/build/
 ios/Vendor/WhisperKit/.build/
 data/backups/
 ios/DemoAssets/
+web-demo/

@@ -8,6 +8,8 @@ An order system for a busy bakery counter: you take the order at the counter, ea
 
 The bakery in this repository, "Petit Pain Bakery", is fictional. Its menu, prices, hours, address, staff accounts and customers are invented demo data.
 
+**[Try the live demo in your browser](https://benwolf21.github.io/bakery-orders/)**: nothing to install. Tap "Front counter staff" to take orders, or a section (Cakes, Bread…) to see its tickets. The whole system, server and database included, runs inside your browser, so each visitor gets their own bakery to play with.
+
 ## The problem
 
 At a busy bakery counter, special orders were written on paper slips. A slip had to reach the right section (cakes, tarts, bread, kitchen) and be filed under the right day. Slips got lost, went to the wrong section or sat under the wrong date, and nobody noticed until the customer came to pick up an order that had never been made.
@@ -35,6 +37,7 @@ See [FEATURES.md](FEATURES.md) for the full list and what is not done yet.
 - **Demo on the phone:** `tools/bundle-server-for-phone.mjs` packs the Node server into one JavaScript file that runs inside the app with small shims for the file system, crypto and SQLite.
 - **Android app:** Kotlin and Jetpack Compose (Android 8 or newer), in `android/`. It does what the counter and the sections do on the iPhone: today, tomorrow and later orders, new orders with product photos and pickup times from the opening hours, each section's tickets, order details with payments, live updates over server-sent events, orders saved on the phone while offline, and the same four languages, reading the same translation file as the web app. OkHttp for the network, kotlinx.serialization for JSON, Coil for photos.
 - **Browser version:** the server also serves the staff screens as a web page (`public/app`).
+- **Live demo in the browser:** `tools/build-web-demo.mjs` packs the same server into a service worker (`web/sw.js`) that answers the web page's requests inside the browser, with SQLite compiled to WebAssembly ([sql.js](https://github.com/sql-js/sql.js), MIT licence, in `web/vendor`). Each visitor's bakery is saved in the browser (IndexedDB), and opening the demo address with `?reset` at the end gives a fresh one. It is published to GitHub Pages.
 - **Tests:** 103 automated server tests in 5 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends.
 
 ## Run it

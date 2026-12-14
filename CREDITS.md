@@ -1,4 +1,10 @@
-# Photo credits
+# Credits
+
+## Software
+
+- [sql.js](https://github.com/sql-js/sql.js) 1.17.0, MIT licence (`web/vendor/sql.js-LICENSE`): SQLite compiled to WebAssembly, used by the live browser demo.
+
+## Photo credits
 
 The product photos in `public/products/` are free-licence photos from Wikimedia Commons, resized to 640 px wide. They are not photos of the fictional bakery's own products.
 
