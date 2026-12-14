@@ -352,28 +352,72 @@ function icon(name, size = 16, extra = '') {
 }
 
 // ───── Disk-backed outbox for orders taken with no connection ─────
-let outbox = store.get('outbox', []);
+function readOutbox() {
+  try {
+    const raw = localStorage.getItem('outbox');
+    const entries = raw === null ? [] : JSON.parse(raw);
+    if (!Array.isArray(entries) || entries.some(e => !e?.id || e.body?.client_token !== e.id)) return null;
+    return entries;
+  } catch { return null; }
+}
+let outbox = readOutbox() || [];
 let outboxSending = false;
 const outboxListeners = new Set();
-function saveOutbox() { store.set('outbox', outbox); for (const fn of outboxListeners) fn(); }
-function addToOutbox(body, token, name, pickupAt, total) {
-  if (outbox.some((e) => e.id === token)) return;
-  outbox.push({ id: token, body, name, pickupAt, total }); saveOutbox();
+function showOutbox(entries) {
+  outbox = entries;
+  for (const fn of outboxListeners) fn();
 }
-function discardOutbox(id) { outbox = outbox.filter((e) => e.id !== id); saveOutbox(); }
-async function flushOutbox() {
-  if (outboxSending || !outbox.length || !session.me) return;
-  outboxSending = true; saveOutbox();
-  let sent = 0;
-  for (const entry of [...outbox]) {
-    try { await api.send('POST', '/api/orders', entry.body); discardOutbox(entry.id); sent += 1; }
-    catch (e) {
-      if (e.status === 0) break;
-      const found = outbox.find((x) => x.id === entry.id);
-      if (found) { found.problem = Object.keys(e.fields || {}).length ? Object.values(e.fields).sort().join(', ') : e.message; saveOutbox(); }
-    }
+// Re-read before each mutation. Another tab may have queued an order while
+// this one was awaiting a response. Never acknowledge a failed disk write.
+function changeOutbox(change) {
+  const current = readOutbox();
+  if (!current) return false;
+  const next = change(current);
+  if (!next) return false;
+  if (next !== current) {
+    try { localStorage.setItem('outbox', JSON.stringify(next)); }
+    catch { return false; }
   }
-  outboxSending = false; saveOutbox();
+  showOutbox(next);
+  return true;
+}
+function addToOutbox(body, token, name, pickupAt, total) {
+  return changeOutbox(entries => {
+    const existing = entries.find(e => e.id === token);
+    if (existing) return JSON.stringify(existing.body) === JSON.stringify(body) ? entries : null;
+    return [...entries, { id: token, body, name, pickupAt, total }];
+  });
+}
+function discardOutbox(id) {
+  const removed = changeOutbox(entries => entries.filter(e => e.id !== id));
+  if (!removed) toast(t('Could not update the waiting list. Check the order before retrying.'), { urgent: true });
+  return removed;
+}
+async function flushOutbox() {
+  if (outboxSending || !session.me) return;
+  const pending = readOutbox();
+  if (!pending?.length) return;
+  outboxSending = true;
+  let sent = 0;
+  try {
+    showOutbox(pending);
+    for (const entry of pending) {
+      if (!readOutbox()?.some(e => e.id === entry.id)) continue;
+      try {
+        await api.send('POST', '/api/orders', entry.body);
+      } catch (e) {
+        if (e.status === 0) break;
+        const problem = Object.keys(e.fields || {}).length ? Object.values(e.fields).sort().join(', ') : e.message;
+        changeOutbox(entries => entries.map(x => x.id === entry.id ? { ...x, problem } : x));
+        continue;
+      }
+      if (!discardOutbox(entry.id)) break;
+      sent += 1;
+    }
+  } finally {
+    outboxSending = false;
+    showOutbox(readOutbox() || outbox);
+  }
   if (sent) { toast(sent === 1 ? t('1 waiting order was sent.') : t('%d waiting orders were sent.', sent), { quick: true }); await session.loadBoot(); bump(); }
 }
 window.addEventListener('online', flushOutbox);
