@@ -2,7 +2,7 @@
 
 The bakery, its menu and its staff accounts are fictional demo data.
 
-Everything below is built and tested (`npm test`). The iPhone and iPad app is the only screen; there is no web page to maintain.
+Everything below is built and tested (`npm test`) in the iPhone and iPad app. The Android app (`android/`) covers the counter and the sections: orders by day, new orders, section tickets, order details with pickup and payment, live updates, offline orders and the four languages.
 
 ## Inside (staff)
 

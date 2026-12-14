@@ -33,8 +33,9 @@ See [FEATURES.md](FEATURES.md) for the full list and what is not done yet.
 - **Server:** Node.js 22 (22.13 or newer) using only built-in modules, including `node:sqlite` for the database. There are no npm dependencies. Passwords are hashed with scrypt; sessions use HttpOnly cookies; changes need a custom request header; repeated wrong passwords cause a short lockout.
 - **iPhone and iPad app:** SwiftUI, iOS 17 or newer, generated with XcodeGen from `ios/project.yml`. The same code builds a staff app and a customer app. Voice entry uses [WhisperKit](https://github.com/argmaxinc/WhisperKit) (MIT licence, vendored in `ios/Vendor/WhisperKit`).
 - **Demo on the phone:** `tools/bundle-server-for-phone.mjs` packs the Node server into one JavaScript file that runs inside the app with small shims for the file system, crypto and SQLite.
+- **Android app:** Kotlin and Jetpack Compose (Android 8 or newer), in `android/`. It does what the counter and the sections do on the iPhone: today, tomorrow and later orders, new orders with product photos and pickup times from the opening hours, each section's tickets, order details with payments, live updates over server-sent events, orders saved on the phone while offline, and the same four languages, reading the same translation file as the web app. OkHttp for the network, kotlinx.serialization for JSON, Coil for photos.
 - **Browser version:** the server also serves the staff screens as a web page (`public/app`).
-- **Tests:** 103 automated tests in 5 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API.
+- **Tests:** 103 automated server tests in 5 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends.
 
 ## Run it
 
@@ -45,7 +46,7 @@ npm run demo    # demo mode: every account has the password demo1234
 npm test        # the 103 automated tests
 ```
 
-Demo mode prints the accounts: `owner`, `manager`, `counter1`, `counter2`, `counter3`, `cakes`, `tarts`, `bread`, `kitchen` (and a shared `bakery` login), all with the password `demo1234`. Open http://localhost:3000 in a browser, or use the iPhone app.
+Demo mode prints the accounts: `owner`, `manager`, `counter1`, `counter2`, `counter3`, `cakes`, `tarts`, `bread`, `kitchen` (and a shared `bakery` login), all with the password `demo1234`. Open http://localhost:3000 in a browser, or use the iPhone or Android app.
 
 For the iPhone app in the simulator (needs Xcode and XcodeGen):
 
@@ -56,17 +57,26 @@ cd ios && xcodegen generate && open BakeryOrders.xcodeproj
 
 Run it on an iPhone simulator and tap "Demo on this phone (no Wi-Fi needed)". See [ios/README.md](ios/README.md).
 
+For the Android app (needs JDK 17 and the Android SDK), start `npm run demo`, then:
+
+```bash
+cd android && ./gradlew installDebug
+```
+
+The emulator reaches the demo server at `10.0.2.2:3000` and signs in by itself. See [android/README.md](android/README.md).
+
 `npm start` is for real use: it creates the accounts once with random passwords and prints them. Data lives in `data/bakery.sqlite`, with a backup every 3 hours in `data/backups/`.
 
 ## Screenshots
 
-From the iPhone app, each screen in a different colour theme. Product and cake photos are from Wikimedia Commons under free licences ([credits](CREDITS.md)).
+From the iPhone app, each screen in a different colour theme, and the Android app. Product and cake photos are from Wikimedia Commons under free licences ([credits](CREDITS.md)).
 
 <p align="center">
   <img src="docs/1-a-ticket-per-section.png" alt="Today's orders at the counter and the bread baker's make list" width="100%">
   <img src="docs/2-voice-orders.png" alt="Taking an order by voice, and the new-order screen with product photos" width="100%">
   <img src="docs/3-cakes.png" alt="Choosing a cake size with how many people it serves, and a wedding cake request with photos" width="100%">
   <img src="docs/4-the-whole-shop.png" alt="Customers with points, and the day's summary with the language picker" width="100%">
+  <img src="docs/5-android.png" alt="The Android app: tomorrow's orders, the new-order screen with product photos, the bakery section's tickets, and an order's details" width="100%">
 </p>
 
 ## How I built it
@@ -75,7 +85,7 @@ I work the front counter of a bakery and saw this problem every day, so I built 
 
 - **The problem and the workflow.** I mapped how orders really move: who takes them, which section makes which item, where slips got lost, and what the counter needs to see at a glance.
 - **The specification.** I decided what the app should do, in what order, and what to leave out, and wrote it up for the agent feature by feature.
-- **Testing.** I tried every feature in the simulator and on my own iPhone, reported what was wrong, and checked each fix before moving on. The 103 automated tests keep those fixes from breaking again.
+- **Testing.** I tried every feature in the simulator and on my own iPhone, and on an Android emulator, reported what was wrong, and checked each fix before moving on. The 103 automated tests keep those fixes from breaking again.
 - **The screens and words.** I chose the layout, the colours and the plain wording, with four languages for a team that speaks English, Spanish, French and Farsi.
 
 ## Licence
