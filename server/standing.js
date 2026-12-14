@@ -1,5 +1,5 @@
 import { getSettings } from './db.js';
-import { AppError, bad, notFound, clean, cleanBlock, localNow, addDays } from './util.js';
+import { AppError, bad, notFound, clean, cleanBlock, localNow, addDays, isCalendarDay } from './util.js';
 import { createOrder, writeAudit } from './orders.js';
 import { phoneKey } from './customers.js';
 
@@ -45,11 +45,10 @@ export function saveStanding(db, actor, id, input) {
   const today = localNow(getSettings(db).timezone).slice(0, 10);
   const start = clean(input.start_date ?? existing?.start_date ?? today, 10);
   const end = clean(input.end_date ?? existing?.end_date ?? '', 10);
-  const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
-  if (!isDate(start)) fields.start_date = 'Choose the first day.';
-  if (end && (!isDate(end) || end < start)) fields.end_date = 'The last day must be after the first day.';
+  if (!isCalendarDay(start)) fields.start_date = 'Choose the first day.';
+  if (end && (!isCalendarDay(end) || end < start)) fields.end_date = 'The last day must be after the first day.';
   const paused = clean(input.paused_until ?? existing?.paused_until ?? '', 10);
-  if (paused && !isDate(paused)) fields.paused_until = 'Choose a date.';
+  if (paused && !isCalendarDay(paused)) fields.paused_until = 'Choose a date.';
   if (Object.keys(fields).length) throw bad('Please fix the highlighted fields.', fields);
   const active = input.active === undefined ? (existing?.active ?? 1) : (input.active ? 1 : 0);
   const sortedDays = [...new Set(weekdays)].sort();

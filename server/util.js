@@ -33,7 +33,16 @@ export function minutesBetween(fromIso, toIso) {
   return Math.round((b - a) / 60000);
 }
 
-export const isIsoMinute = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + ':00Z'));
+// Date.parse rolls February 30 into March. Compare the UTC calendar day
+// back to the input without interpreting bakery wall time in the host zone.
+export function isCalendarDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const stamp = Date.parse(value + 'T00:00:00Z');
+  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === value;
+}
+
+export const isIsoMinute = (value) => typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value) && isCalendarDay(value.slice(0, 10));
 
 export const money = (cents) => `$${(cents / 100).toFixed(2)}`;
 
