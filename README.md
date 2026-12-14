@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/hero.png" alt="Bakery Orders: five iPhone screens of the order app for a fictional bakery" width="100%">
+</p>
+
 # Bakery Orders
 
 An order system for a busy bakery counter: one order is taken once, split into a ticket for each kitchen section, and tracked until the customer picks it up.
@@ -56,19 +60,14 @@ Run it on an iPhone simulator and tap "Demo on this phone (no Wi-Fi needed)". Se
 
 ## Screenshots
 
-From the iPhone app, each in a different colour theme. Product and cake photos are from Wikimedia Commons under free licences ([credits](CREDITS.md)).
+From the iPhone app, each screen in a different colour theme. Product and cake photos are from Wikimedia Commons under free licences ([credits](CREDITS.md)).
 
-| Orders | Order | New order |
-| --- | --- | --- |
-| <img src="docs/screenshots/orders.png" alt="Today's orders with call, text and email buttons" width="260"> | <img src="docs/screenshots/order-detail.png" alt="One order with call, text and email" width="260"> | <img src="docs/screenshots/new-order.png" alt="New order with product photos" width="260"> |
-
-| Cake sizes | Voice order | My station |
-| --- | --- | --- |
-| <img src="docs/screenshots/cake-sizes.png" alt="Choosing a cake size, with how many people each serves" width="260"> | <img src="docs/screenshots/voice-order.png" alt="Taking an order by voice" width="260"> | <img src="docs/screenshots/my-station.png" alt="The bread baker's make list" width="260"> |
-
-| Custom cake request | Customers | More |
-| --- | --- | --- |
-| <img src="docs/screenshots/cake-request.png" alt="A wedding cake request with the customer's photos" width="260"> | <img src="docs/screenshots/customers.png" alt="Customers with order counts and points" width="260"> | <img src="docs/screenshots/more-settings.png" alt="Today's summary and languages" width="260"> |
+<p align="center">
+  <img src="docs/1-a-ticket-per-section.png" alt="Today's orders at the counter and the bread baker's make list" width="100%">
+  <img src="docs/2-voice-orders.png" alt="Taking an order by voice, and the new-order screen with product photos" width="100%">
+  <img src="docs/3-cakes.png" alt="Choosing a cake size with how many people it serves, and a wedding cake request with photos" width="100%">
+  <img src="docs/4-the-whole-shop.png" alt="Customers with points, and the day's summary with the language picker" width="100%">
+</p>
 
 ## How I built it
 
