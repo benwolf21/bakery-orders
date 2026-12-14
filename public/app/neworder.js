@@ -244,7 +244,7 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
   }
   function paintErrors() {
     if (!errBoxTop) return;
-    clear(errBoxTop); if (S.topError) errBoxTop.append(h('div', { class: 'errbar', style: { fontSize: '14px', fontWeight: 700, padding: '8px' } }, S.topError));
+    clear(errBoxTop); if (S.topError) errBoxTop.append(h('div', { class: 'errbar', role: 'alert', style: { fontSize: '14px', fontWeight: 700, padding: '8px' } }, S.topError));
     setFieldError(nameF, S.errors.customer_name); setFieldError(phoneF, S.errors.customer_phone);
     timeSel.classList.toggle('error', !!S.errors.pickup_at); dateInput.classList.toggle('error', !!S.errors.pickup_at);
     clear(fieldErr); const e = S.errors.customer_name || S.errors.customer_phone || S.errors.pickup_at; if (e) fieldErr.append(h('div', { class: 'note-err' }, e));
@@ -423,7 +423,12 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
       } catch (e) {
         if (!(e instanceof ApiError)) throw e;
         if (e.status === 0 && !editing) {
-          addToOutbox(body, S.token, S.name, S.time ? `${S.date}T${S.time}` : S.date, total());
+          if (!addToOutbox(body, S.token, S.name, S.time ? `${S.date}T${S.time}` : S.date, total())) {
+            S.topError = t('Offline save failed. Keep this page open. Reconnect and check the order before retrying.');
+            paintErrors();
+            toast(S.topError, { urgent: true });
+            return;
+          }
           toast(t('No connection. The order is saved on this phone and will send by itself.'), { urgent: true });
           resetAfterSend(); session.ordersTab = null; onDone(true);
         } else {

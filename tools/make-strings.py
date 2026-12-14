@@ -370,4 +370,7 @@ for k, (es, fr, fa) in T.items():
 out += ['    ]', '}']
 open('ios/Sources/Strings.swift', 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 print(len(T), 'phrases')
+# Browser-only recovery messages.
+T['Offline save failed. Keep this page open. Reconnect and check the order before retrying.'] = ('No se pudo guardar sin conexión. Mantén esta página abierta. Vuelve a conectarte y comprueba el pedido antes de reintentarlo.', 'Échec de l’enregistrement hors ligne. Gardez cette page ouverte. Reconnectez-vous et vérifiez la commande avant de réessayer.', 'ذخیره آفلاین انجام نشد. این صفحه را باز نگه دارید. دوباره وصل شوید و پیش از تلاش مجدد سفارش را بررسی کنید.')
+T['Could not update the waiting list. Check the order before retrying.'] = ('No se pudo actualizar la lista de espera. Comprueba el pedido antes de reintentarlo.', 'Impossible de mettre à jour la liste d’attente. Vérifiez la commande avant de réessayer.', 'فهرست انتظار به\u200cروزرسانی نشد. پیش از تلاش مجدد سفارش را بررسی کنید.')
 open('public/app/strings.json', 'w', encoding='utf-8').write(json.dumps({k: {'es': v[0], 'fr': v[1], 'fa': v[2]} for k, v in T.items()}, ensure_ascii=False))
