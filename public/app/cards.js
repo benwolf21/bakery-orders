@@ -237,7 +237,7 @@ const OrderActions = {
   act(o, reload) { return o.status === 'ready' ? OrderActions.collect(o, reload) : OrderActions.markReady(o, reload); },
   async pay(o, reload) {
     const m = await choose(t('How was %@ paid?', money(o.balance_cents)), [...PAYMENT_METHODS.map((x) => ({ label: t(x), value: x })), { label: t('Cancel'), value: null, cancel: true }]);
-    if (!m) return;
+    if (!PAYMENT_METHODS.includes(m)) return;
     try { await api.send('POST', `/api/orders/${o.id}/payments`, { amount_cents: o.balance_cents, method: m, note: 'Paid at the counter' }); toast(t('Payment recorded.'), { quick: true }); } catch (e) { toast(e.message, { urgent: true }); }
     reload();
   },
