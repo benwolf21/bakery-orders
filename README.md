@@ -47,6 +47,14 @@ See [FEATURES.md](FEATURES.md) for the full list and what is not done yet.
 - **Tests** · Run the [web and server suite](test/) with Node’s built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends. [Check keyboard and payment cancellation behavior](docs/counter-dialogs.md).
 - **Localization QA** · Search for `Crème %d` with the interface set to French. With zero matches, the label should read `0 résultats pour « Crème %d »`. The old formatter processed inserted text twice and changed the query to `Crème 0`. [Run the regression tests](test/localization.test.js) with `node --test test/localization.test.js`. They also check that translated templates preserve argument numbers and types, even when the word order changes.
 
+## Can a pickup land on February 29 in a non-leap year?
+
+The API used to accept `2099-02-29T10:00`. JavaScript could interpret the date as March 1 while the order kept the original text. A customer and the kitchen could end up looking at different days.
+
+Run `node --test --test-name-pattern='calendar rejects|pickup dates|pickup minute' test/calendar.test.js test/features.test.js`. The [HTTP regression](test/features.test.js) uses a temporary in-memory database. It expects a 400 response identifying the invalid field and checks that the counts of orders, kitchen tickets, cake requests, standing orders and scheduled runs stay unchanged. The [calendar tests](test/calendar.test.js) also cover leap centuries and midnight.
+
+If a customer reports this issue, confirm the intended date before changing an existing order. Validation applies to new submissions and edits. It leaves earlier records untouched.
+
 ## Check a translation change
 
 Run `node --test test/catalog-generation.test.js test/localization.test.js` with Python 3 available. The first test rebuilds both catalogs in a temporary directory and compares each with its checked-in version. The second verifies the arguments in translated messages and the behavior of search results. The generator check skips locally when `python3` is unavailable.

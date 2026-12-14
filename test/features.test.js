@@ -1121,3 +1121,26 @@ test('gift cards: sold with a code, used on orders until the balance runs out, n
   // the report cannot be confused: payments by method now include Gift card
   assert.ok(db.prepare("SELECT 1 FROM payments WHERE method = 'Gift card'").get());
 });
+
+test('calendar rejects normalized dates before saving orders, cake requests or standing runs', async () => {
+  const cookie = await staff();
+  const phone = newPhone();
+  const snapshot = () => ['orders', 'tasks', 'cake_requests', 'standing_orders', 'standing_runs'].map(
+    table => db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get().n);
+  const before = snapshot();
+  const order = { customer_name: 'Calendar test', customer_phone: phone,
+    items: [{ product_id: productId('Baguette (Regular)'), qty: 1 }], payment_status: 'unpaid' };
+  const standing = { ...order, weekdays: [1], pickup_time: '10:00', start_date: '2099-01-01' };
+  for (const [path, body, field] of [
+    ['/api/orders', { ...order, client_token: 'calendar-2099', pickup_at: '2099-02-29T10:00' }, 'pickup_at'],
+    ['/api/cake-requests', { name: order.customer_name, phone, theme: 'Flowers', needed_at: '2099-04-31T10:00' }, 'needed_at'],
+    ['/api/standing', { ...standing, start_date: '2099-02-29' }, 'start_date'],
+    ['/api/standing', { ...standing, end_date: '2099-06-31' }, 'end_date'],
+    ['/api/standing', { ...standing, paused_until: '2099-11-31' }, 'paused_until'],
+  ]) {
+    const response = await call('POST', path, { cookie, body });
+    assert.equal(response.status, 400, field);
+    assert.ok(response.json.fields[field], field);
+    assert.deepEqual(snapshot(), before, field);
+  }
+});
