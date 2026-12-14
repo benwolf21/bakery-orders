@@ -187,13 +187,17 @@ function parseCookies(header = '') {
 }
 
 async function readJson(req, limit = 200_000) {
+  const tooLarge = () => new AppError(413, 'That request is too large.');
+  if (Number(req.headers['content-length'] || 0) > limit) { req.resume?.(); throw tooLarge(); }
   const chunks = [];
   let size = 0;
+  // Past the limit the rest is read and dropped rather than cut off, so the client still receives the 413.
   for await (const chunk of req) {
     size += chunk.length;
-    if (size > limit) throw new AppError(413, 'That request is too large.');
-    chunks.push(chunk);
+    if (size > limit * 20) break;
+    if (size <= limit) chunks.push(chunk);
   }
+  if (size > limit) throw tooLarge();
   if (!chunks.length) return {};
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw bad('That request was not valid.'); }
 }
