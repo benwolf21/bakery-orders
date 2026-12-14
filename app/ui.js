@@ -110,44 +110,66 @@ function popMenu(anchor, items) {
   Object.assign(menu.style, { left: left + 'px', top: top + 'px' });
 }
 
-let modalStack = [];
-function modal(node, { sheet = false, dismiss = true } = {}) {
-  const scrim = h('div', { class: 'scrim' + (sheet ? ' sheet' : '') }, node);
-  scrim.addEventListener('mousedown', (e) => { if (dismiss && e.target === scrim) close(); });
-  const close = () => { scrim.remove(); modalStack = modalStack.filter((m) => m !== close); };
+function modal(node, { sheet = false, dismiss = true, title, onClose } = {}) {
+  const native = typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototype.showModal;
+  const scrim = h(native ? 'dialog' : 'div', {
+    class: 'scrim' + (sheet ? ' sheet' : ''), role: 'dialog',
+    'aria-modal': 'true', 'aria-label': title, tabindex: native ? null : '-1',
+  }, node);
+  const opener = document.activeElement;
+  let closed = false;
+  function close(result = null) {
+    if (closed) return;
+    closed = true;
+    if (native) scrim.close();
+    scrim.remove();
+    if (opener?.isConnected && document.activeElement !== opener) opener.focus({ preventScroll: true });
+    onClose?.(result);
+  }
+  scrim.addEventListener('mousedown', (e) => {
+    if (dismiss && e.target === scrim) { e.preventDefault(); close(); }
+  });
+  scrim.addEventListener('cancel', (e) => { e.preventDefault(); if (dismiss) close(); });
+  if (!native) scrim.addEventListener('keydown', (e) => {
+    if (dismiss && e.key === 'Escape') { e.preventDefault(); close(); }
+  });
   $('#modal-slot').append(scrim);
-  modalStack.push(close);
+  if (native) scrim.showModal();
+  else scrim.focus();
   return close;
 }
-// Like the iPhone's action sheet: a title, an optional message, buttons.
+
 function choose(title, options, message) {
   return new Promise((resolve) => {
-    let done = false;
-    const finish = (v) => { if (done) return; done = true; close(); resolve(v); };
     const box = h('div', { class: 'dialog plain' },
       title ? h('h3', null, title) : null,
       message ? h('p', null, message) : null,
-      ...options.map((o) => h('button', { class: 'opt' + (o.danger ? ' danger' : '') + (o.cancel ? ' cancel' : ''), type: 'button', onclick: () => finish(o.value ?? o.label) }, o.label)));
-    const close = modal(box, { dismiss: true });
-    const scrim = box.parentElement;
-    new MutationObserver(() => { if (!document.contains(scrim)) finish(null); }).observe($('#modal-slot'), { childList: true });
+      ...options.map((o) => h('button', {
+        class: 'opt' + (o.danger ? ' danger' : '') + (o.cancel ? ' cancel' : ''),
+        type: 'button', autofocus: o.cancel,
+        // Both null (cancel payment) and false (keep order) are deliberate results.
+        onclick: () => close(o.value === undefined ? o.label : o.value),
+      }, o.label)));
+    const close = modal(box, { title, onClose: resolve });
   });
 }
 function ask(title, { message, placeholder = '', value = '', ok = t('Save'), keyboard } = {}) {
   return new Promise((resolve) => {
-    const input = h('input', { class: 'sel', style: { width: '100%' }, placeholder, value, inputmode: keyboard });
-    input.value = value;
+    const input = h('input', { class: 'sel', style: { width: '100%' }, placeholder, value,
+      inputmode: keyboard, autofocus: true, 'aria-label': placeholder || title });
     const box = h('div', { class: 'dialog plain' }, h('h3', null, title), message ? h('p', null, message) : null, input,
-      h('div', { class: 'row' }, h('button', { class: 'opt cancel', style: { flex: 1 }, onclick: () => { close(); resolve(null); } }, t('Cancel')), h('button', { class: 'opt', style: { flex: 1 }, onclick: () => { close(); resolve(input.value); } }, ok)));
-    const close = modal(box);
-    setTimeout(() => input.focus(), 50);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { close(); resolve(input.value); } });
+      h('div', { class: 'row' }, h('button', { class: 'opt cancel', style: { flex: 1 }, onclick: () => close() }, t('Cancel')), h('button', { class: 'opt', style: { flex: 1 }, onclick: () => close(input.value) }, ok)));
+    const close = modal(box, { title, onClose: resolve });
+    input.focus();
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); close(input.value); }
+    });
   });
 }
-function openSheet(build, { full = false } = {}) {
+function openSheet(build) {
   const box = h('div', { class: 'sheetbox' });
-  const close = modal(box, { sheet: true });
-  build(box, close);
+  build(box, () => close());
+  const close = modal(box, { sheet: true, title: box.firstElementChild?.textContent });
   return close;
 }
 function confirmDanger(title, message) { return choose(title, [{ label: t('Cancel the order'), value: true, danger: true }, { label: t('Keep the order'), value: false, cancel: true }], message); }
