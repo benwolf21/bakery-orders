@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bakery Orders: live demo</title>
+<link rel="icon" href="app/icon.png">
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #F6F1E8; color: #1A1A18; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 460px; padding: 32px 24px; text-align: center; }
+  img { width: 220px; }
+  h1 { font-size: 22px; margin: 18px 0 6px; }
+  p { color: #5B5750; margin: 6px 0; }
+  .spin { width: 28px; height: 28px; margin: 22px auto 8px; border: 3px solid #E4DCCD; border-top-color: #B8862E; border-radius: 50%; animation: s 0.9s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  button { margin-top: 18px; padding: 10px 18px; border-radius: 10px; border: 1px solid #CFC5B3; background: #fff; font: inherit; cursor: pointer; }
+  .error { color: #A33A2B; }
+</style>
+</head>
+<body>
+<main>
+  <img src="app/wordmark-black.png" alt="Petit Pain Bakery">
+  <h1 id="title">Opening the demo bakery</h1>
+  <p id="note">The whole order system runs inside your browser, with its own database. Nothing is sent anywhere.</p>
+  <div class="spin" id="spin"></div>
+</main>
+<script>
+  const params = new URLSearchParams(location.search);
+  const show = (title, note, cls) => { document.getElementById('title').textContent = title; const n = document.getElementById('note'); n.textContent = note; n.className = cls || ''; document.getElementById('spin').hidden = true; };
+  async function open() {
+    if (!('serviceWorker' in navigator)) { show('This browser cannot run the demo', 'Please open this page in a current version of Chrome, Safari, Edge or Firefox (not in a private window).', 'error'); return; }
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
+      if (params.has('reset')) {
+        const worker = navigator.serviceWorker.controller || reg.active || reg.installing || reg.waiting;
+        await new Promise((done) => { navigator.serviceWorker.addEventListener('message', (e) => e.data === 'reset-done' && done()); worker.postMessage('reset'); setTimeout(done, 3000); });
+        await reg.unregister();
+        location.replace('./');
+        return;
+      }
+      if (!navigator.serviceWorker.controller) await new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
+      location.replace('app.html');
+    } catch (error) {
+      show('The demo could not start', String(error && error.message || error), 'error');
+    }
+  }
+  open();
+</script>
+</body>
+</html>
