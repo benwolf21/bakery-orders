@@ -83,11 +83,11 @@ function setLang(l) { lang = l; store.set('language', l); document.documentEleme
 
 // Translate by the English text; %@ and %d (or %1$@) take the arguments in order.
 function t(key, ...args) {
-  let template = lang === 'en' ? key : (STRINGS[key]?.[lang] ?? key);
+  const template = lang === 'en' ? key : (STRINGS[key]?.[lang] ?? key);
   if (!args.length) return template;
-  template = template.replace(/%(\d+)\$[@d]/g, (_, n) => args[Number(n) - 1] ?? '');
+  // Only the template contains placeholders. Search text and names stay literal.
   let i = 0;
-  return template.replace(/%[@d]/g, () => args[i++] ?? '');
+  return template.replace(/%(?:(\d+)\$)?[@d]/g, (_, n) => args[n ? Number(n) - 1 : i++] ?? '');
 }
 const PAYMENT_METHODS = ['Cash', 'Card', 'Zelle', 'Venmo', 'Check', 'Gift card'];
 const money = (cents) => `$${Math.floor(Math.abs(cents) / 100)}.${String(Math.abs(cents) % 100).padStart(2, '0')}`;
