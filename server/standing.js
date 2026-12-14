@@ -1,7 +1,6 @@
 import { getSettings } from './db.js';
 import { AppError, bad, notFound, clean, cleanBlock, localNow, addDays, isCalendarDay } from './util.js';
-import { createOrder, writeAudit } from './orders.js';
-import { phoneKey } from './customers.js';
+import { createOrder, writeAudit, orderPhoneError } from './orders.js';
 
 const parseJson = (text, fallback) => { try { return JSON.parse(text); } catch { return fallback; } };
 
@@ -12,7 +11,11 @@ export function publicStanding(db, row) {
     id: row.id, customer_name: row.customer_name, customer_phone: row.customer_phone, weekdays: parseJson(row.weekdays, []), pickup_time: row.pickup_time,
     items: items.map((i) => ({ product_id: i.product_id, qty: i.qty, instructions: i.instructions || '', name: names.get(i.product_id)?.name || 'Removed item', price_cents: names.get(i.product_id)?.price_cents || 0 })),
     delivery_address: row.delivery_address, notes: row.notes, start_date: row.start_date, end_date: row.end_date, paused_until: row.paused_until, active: !!row.active, created_at: row.created_at,
-    next_runs: db.prepare('SELECT day FROM standing_runs WHERE standing_id = ? AND day >= ? ORDER BY day LIMIT 3').all(row.id, localNow(getSettings(db).timezone).slice(0, 10)).map((r) => r.day),
+    // A run records a generation attempt, including skips. A pickup can move after that.
+    next_runs: db.prepare(`SELECT DISTINCT substr(o.pickup_at, 1, 10) AS day
+      FROM standing_runs r JOIN orders o ON o.id = r.order_id AND o.standing_id = r.standing_id
+      WHERE r.standing_id = ? AND o.status IN ('open', 'ready') AND o.pickup_at >= ?
+      ORDER BY day LIMIT 3`).all(row.id, localNow(getSettings(db).timezone).slice(0, 10)).map((r) => r.day),
   };
 }
 
@@ -27,7 +30,10 @@ export function saveStanding(db, actor, id, input) {
   const name = clean(input.customer_name ?? existing?.customer_name ?? '', 120);
   const phone = clean(input.customer_phone ?? existing?.customer_phone ?? '', 40);
   if (!name) fields.customer_name = 'Enter the customer name.';
-  if (phone && !phoneKey(phone)) fields.customer_phone = 'That phone number does not look right.';
+  const active = input.active === undefined ? (existing?.active ?? 1) : (input.active ? 1 : 0);
+  const settings = getSettings(db);
+  const phoneError = orderPhoneError(phone, active && settings.required_fields?.includes('customer_phone'));
+  if (phoneError) fields.customer_phone = phoneError;
   const weekdays = input.weekdays !== undefined ? input.weekdays : parseJson(existing?.weekdays, []);
   if (!Array.isArray(weekdays) || !weekdays.length || weekdays.some((d) => !Number.isInteger(d) || d < 0 || d > 6)) fields.weekdays = 'Choose the days of the week.';
   const time = clean(input.pickup_time ?? existing?.pickup_time ?? '', 5);
@@ -42,7 +48,7 @@ export function saveStanding(db, actor, id, input) {
     else if (!Number.isInteger(qty) || qty < 1 || qty > 999) fields[`items.${index}`] = 'Enter a quantity from 1 to 999.';
     else items.push({ product_id: product.id, qty, instructions: cleanBlock(item.instructions, 300) });
   }
-  const today = localNow(getSettings(db).timezone).slice(0, 10);
+  const today = localNow(settings.timezone).slice(0, 10);
   const start = clean(input.start_date ?? existing?.start_date ?? today, 10);
   const end = clean(input.end_date ?? existing?.end_date ?? '', 10);
   if (!isCalendarDay(start)) fields.start_date = 'Choose the first day.';
@@ -50,7 +56,6 @@ export function saveStanding(db, actor, id, input) {
   const paused = clean(input.paused_until ?? existing?.paused_until ?? '', 10);
   if (paused && !isCalendarDay(paused)) fields.paused_until = 'Choose a date.';
   if (Object.keys(fields).length) throw bad('Please fix the highlighted fields.', fields);
-  const active = input.active === undefined ? (existing?.active ?? 1) : (input.active ? 1 : 0);
   const sortedDays = [...new Set(weekdays)].sort();
   const values = [name, phone, JSON.stringify(sortedDays), time, JSON.stringify(items), cleanBlock(input.delivery_address ?? existing?.delivery_address ?? '', 300), cleanBlock(input.notes ?? existing?.notes ?? '', 500), start, end, paused, active];
   let sid = id;

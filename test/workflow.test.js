@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb, getSettings, saveSetting } from '../server/db.js';
 import { seedIfEmpty, fictionalDeliveryOrder } from '../server/seed.js';
-import { createOrder, modifyOrder, cancelOrder, taskAction, addPayment, collectOrder, getOrder, listOrders, departmentTasks, dashboard } from '../server/orders.js';
+import { saveStanding, generateStanding, listStanding, deleteStanding } from '../server/standing.js';
+import { markOrderReady, createOrder, modifyOrder, cancelOrder, taskAction, addPayment, collectOrder, getOrder, listOrders, departmentTasks, dashboard } from '../server/orders.js';
 import { computeAlerts } from '../server/alerts.js';
 import { localNow, addDays, localDate } from '../server/util.js';
 import { employeeFromToken } from '../server/auth.js';
@@ -335,7 +336,7 @@ test('closing check: the person closing cannot finish while tomorrow work is una
 });
 
 test('an order goes open, ready, back to open, then collected without any section pressing anything', async () => {
-  const { markOrderReady, reopenOrder } = await import('../server/orders.js');
+  const { reopenOrder } = await import('../server/orders.js');
   const { db, people, sarah } = fixture();
   let { order } = createOrder(db, people.counter1, sarah({ payment_status: 'paid', paid_cents: undefined }));
   ({ order } = markOrderReady(db, people.counter1, order.id));
@@ -528,4 +529,70 @@ test('the sales report counts catering on its own line', async () => {
   const before = salesReport(db, day, day).catering_cents;
   createOrder(db, people.counter1, sarah({ items: [{ product_id: product('Catering Mini Croissant'), qty: 10 }, { product_id: product('Baguette (Regular)'), qty: 1 }], pickup_at: pickup('10:00'), payment_status: 'unpaid', paid_cents: 0, payment_method: '' }));
   assert.equal(salesReport(db, day, day).catering_cents - before, 2500);
+});
+
+test('standing pickup preview skips a closed day and follows actual order status', (t) => {
+  const { db, people, product, day } = fixture();
+  t.after(() => db.close());
+  const actor = people.counter1;
+  const closed = new Date(day + 'T12:00:00Z').getUTCDay();
+  saveSetting(db, 'closed_weekdays', [closed]);
+  const id = saveStanding(db, actor, null, {
+    customer_name: 'Example Cafe', customer_phone: '3105550100', weekdays: [0, 1, 2, 3, 4, 5, 6], pickup_time: '10:00',
+    start_date: day, end_date: addDays(day, 6),
+    items: [{ product_id: product('Baguette (Regular)'), qty: 3 }],
+  });
+  const { made, skipped } = generateStanding(db);
+  assert.deepEqual(skipped.map(run => run.day), [day]);
+  assert.equal(made.length, 6);
+  const preview = () => listStanding(db).find(row => row.id === id).next_runs;
+  const dates = (...offsets) => offsets.map(offset => addDays(day, offset));
+  assert.deepEqual(preview(), dates(1, 2, 3));
+  cancelOrder(db, actor, made[0].order_id, 'Customer canceled');
+  markOrderReady(db, actor, made[1].order_id);
+  assert.deepEqual(preview(), dates(2, 3, 4));
+  collectOrder(db, actor, made[1].order_id, { confirm_balance: true });
+  assert.deepEqual(preview(), dates(3, 4, 5));
+  assert.deepEqual(generateStanding(db), { made: [], skipped: [] });
+  deleteStanding(db, actor, id);
+  assert.deepEqual(preview(), dates(3, 4, 5), 'Stopping repeats leaves existing orders intact');
+});
+
+test('rescheduling a standing pickup changes the preview without changing its original run', (t) => {
+  const { db, people, product, day } = fixture();
+  t.after(() => db.close());
+  const actor = people.counter1;
+  const order = { customer_name: 'Example Cafe', customer_phone: '3105550100',
+    items: [{ product_id: product('Baguette (Regular)'), qty: 3 }] };
+  const id = saveStanding(db, actor, null, { ...order, weekdays: [0, 1, 2, 3, 4, 5, 6],
+    pickup_time: '10:00', start_date: day, end_date: day });
+  const run = generateStanding(db).made[0];
+  const newDay = addDays(day, 7);
+  modifyOrder(db, actor, run.order_id, { ...order, revision: getOrder(db, run.order_id).revision,
+    pickup_at: newDay + 'T10:00', payment_status: 'unpaid' });
+  assert.deepEqual(listStanding(db).find(row => row.id === id).next_runs, [newDay]);
+  assert.equal(db.prepare('SELECT day FROM standing_runs WHERE standing_id=?').get(id).day, day);
+  assert.equal(generateStanding(db).made.length, 0);
+});
+
+test('standing pickup refuses a schedule that cannot generate orders under the shop phone policy', (t) => {
+  const { db, people, product, day } = fixture();
+  t.after(() => db.close());
+  const actor = people.counter1;
+  const input = { customer_name: 'Example Cafe', weekdays: [0, 1, 2, 3, 4, 5, 6],
+    pickup_time: '10:00', start_date: day, end_date: day,
+    items: [{ product_id: product('Baguette (Regular)'), qty: 3 }] };
+  const rejectsPhone = phone => assert.throws(
+    () => saveStanding(db, actor, null, { ...input, customer_phone: phone }),
+    error => error.status === 400 && Boolean(error.fields.customer_phone));
+  rejectsPhone('  ');
+  rejectsPhone('1234567890123456');
+  assert.equal(listStanding(db).length, 0);
+  saveSetting(db, 'required_fields', ['customer_name']);
+  rejectsPhone('123');
+  const id = saveStanding(db, actor, null, input);
+  assert.equal(generateStanding(db).made.length, 1);
+  saveSetting(db, 'required_fields', ['customer_name', 'customer_phone']);
+  saveStanding(db, actor, id, { active: false });
+  assert.equal(listStanding(db)[0].active, false);
 });

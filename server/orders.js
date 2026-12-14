@@ -34,6 +34,12 @@ function noPrecut(product, text) {
   return text.replace(/^pre-?cut\b[,\s]*/i, '').trim();
 }
 
+export function orderPhoneError(phone, required) {
+  if (!phone) return required ? 'Enter the customer phone number.' : null;
+  const digits = phone.replace(/\D/g, '');
+  return digits.length < 7 || digits.length > 15 ? 'That phone number does not look right.' : null;
+}
+
 export function normalizeOrderInput(db, input, { editing = false, existingProductIds = new Set(), orderId = 0 } = {}) {
   const settings = getSettings(db);
   const fields = {};
@@ -43,9 +49,8 @@ export function normalizeOrderInput(db, input, { editing = false, existingProduc
   if (required.has('customer_name') && !customer_name) fields.customer_name = 'Enter the customer name.';
 
   const rawPhone = clean(input.customer_phone, 40);
-  const digits = rawPhone.replace(/\D/g, '');
-  if (required.has('customer_phone') && !rawPhone) fields.customer_phone = 'Enter the customer phone number.';
-  else if (rawPhone && (digits.length < 7 || digits.length > 15)) fields.customer_phone = 'That phone number does not look right.';
+  const phoneError = orderPhoneError(rawPhone, required.has('customer_phone'));
+  if (phoneError) fields.customer_phone = phoneError;
 
   const pickup_at = clean(input.pickup_at, 16);
   if (!isIsoMinute(pickup_at)) fields.pickup_at = 'Choose the pickup date and time.';
