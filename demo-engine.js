@@ -1828,7 +1828,16 @@ function minutesBetween(fromIso, toIso) {
   return Math.round((b - a) / 60000);
 }
 
-const isIsoMinute = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + ':00Z'));
+// Date.parse rolls February 30 into March. Compare the UTC calendar day
+// back to the input without interpreting bakery wall time in the host zone.
+function isCalendarDay(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const stamp = Date.parse(value + 'T00:00:00Z');
+  return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0, 10) === value;
+}
+
+const isIsoMinute = (value) => typeof value === 'string' &&
+  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(value) && isCalendarDay(value.slice(0, 10));
 
 const money = (cents) => `$${(cents / 100).toFixed(2)}`;
 
@@ -1849,6 +1858,7 @@ Object.defineProperty(exports, "localNow", { get: () => localNow, enumerable: tr
 Object.defineProperty(exports, "localDate", { get: () => localDate, enumerable: true });
 Object.defineProperty(exports, "addDays", { get: () => addDays, enumerable: true });
 Object.defineProperty(exports, "minutesBetween", { get: () => minutesBetween, enumerable: true });
+Object.defineProperty(exports, "isCalendarDay", { get: () => isCalendarDay, enumerable: true });
 Object.defineProperty(exports, "isIsoMinute", { get: () => isIsoMinute, enumerable: true });
 Object.defineProperty(exports, "money", { get: () => money, enumerable: true });
 Object.defineProperty(exports, "clean", { get: () => clean, enumerable: true });
@@ -4051,7 +4061,7 @@ Object.defineProperty(exports, "seedDemoExtras", { get: () => seedDemoExtras, en
 };
 __defs["server/standing.js"] = function (exports) {
 const { getSettings } = __require("server/db.js");
-const { AppError, bad, notFound, clean, cleanBlock, localNow, addDays } = __require("server/util.js");
+const { AppError, bad, notFound, clean, cleanBlock, localNow, addDays, isCalendarDay } = __require("server/util.js");
 const { createOrder, writeAudit } = __require("server/orders.js");
 const { phoneKey } = __require("server/customers.js");
 
@@ -4097,11 +4107,10 @@ function saveStanding(db, actor, id, input) {
   const today = localNow(getSettings(db).timezone).slice(0, 10);
   const start = clean(input.start_date ?? existing?.start_date ?? today, 10);
   const end = clean(input.end_date ?? existing?.end_date ?? '', 10);
-  const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
-  if (!isDate(start)) fields.start_date = 'Choose the first day.';
-  if (end && (!isDate(end) || end < start)) fields.end_date = 'The last day must be after the first day.';
+  if (!isCalendarDay(start)) fields.start_date = 'Choose the first day.';
+  if (end && (!isCalendarDay(end) || end < start)) fields.end_date = 'The last day must be after the first day.';
   const paused = clean(input.paused_until ?? existing?.paused_until ?? '', 10);
-  if (paused && !isDate(paused)) fields.paused_until = 'Choose a date.';
+  if (paused && !isCalendarDay(paused)) fields.paused_until = 'Choose a date.';
   if (Object.keys(fields).length) throw bad('Please fix the highlighted fields.', fields);
   const active = input.active === undefined ? (existing?.active ?? 1) : (input.active ? 1 : 0);
   const sortedDays = [...new Set(weekdays)].sort();
