@@ -6,7 +6,11 @@
 
 ## Photo credits
 
-The product photos in `public/products/` are free-licence photos from Wikimedia Commons, resized to 640 px wide. They are not photos of the fictional bakery's own products.
+The 186 current menu illustrations (menu-*.jpg) and matching thumbnails were generated using OpenAI ImageGen for this fictional bakery. They are illustrative and cannot establish ingredients, allergens or portion sizes. Size variants share a product image.
+
+### Previous menu and inspiration gallery
+
+The original product photos in `public/products/` are free-licence photos from Wikimedia Commons, resized to 640 px wide. They are not photos of the fictional bakery's own products.
 
 | Product | Photo | Author | Licence |
 | --- | --- | --- | --- |

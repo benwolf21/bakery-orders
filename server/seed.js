@@ -26,8 +26,10 @@ const STAFF = [
 
 export function applyPhotos(db) {
   const photos = JSON.parse(readFileSync(new URL('./photos.json', import.meta.url), 'utf8'));
-  const set = db.prepare("UPDATE products SET image = ? WHERE image = '' AND (family = ? OR (family = '' AND name = ?))");
-  for (const [key, path] of Object.entries(photos)) set.run(path, key, key);
+  // Preserve shop-supplied pictures when upgrading an existing demo database.
+  const legacy = JSON.parse(readFileSync(new URL('./legacy-photos.json', import.meta.url), 'utf8'));
+  const set = db.prepare("UPDATE products SET image = ? WHERE (image = '' OR image = ?) AND (family = ? OR (family = '' AND name = ?))");
+  for (const [key, path] of Object.entries(photos)) set.run(path, legacy[key] || '', key, key);
 }
 
 export function applyExtras(db) {

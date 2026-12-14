@@ -12,6 +12,10 @@ The bakery in this repository, "Petit Pain Bakery", is fictional. Its menu, pric
 
 **[Try the live demo in your browser](https://benwolf21.github.io/bakery-orders/)**: nothing to install. Tap "Front counter staff" to take orders, or a section (Cakes, Bread…) to see its tickets. The whole system, server and database included, runs inside your browser, so each visitor gets their own bakery to play with.
 
+[Watch the one-minute tour](https://benwolf21.github.io/#tour) · [Read the bilingual support case](https://github.com/benwolf21/technical-support-portfolio/blob/main/knowledge-base/cake-ticket.md) · [Run the SQL and API exercise](https://github.com/benwolf21/technical-support-portfolio)
+
+![Browser menu with a separate illustration for every product](docs/menu.png)
+
 ## The problem
 
 At a busy bakery counter, special orders were written on paper slips. A slip had to reach the right section (cakes, tarts, bread, kitchen) and be filed under the right day. Slips got lost, went to the wrong section or sat under the wrong date, and nobody noticed until the customer came to pick up an order that had never been made.
@@ -40,7 +44,7 @@ See [FEATURES.md](FEATURES.md) for the full list and what is not done yet.
 - **Android app:** Kotlin and Jetpack Compose (Android 8 or newer), in `android/`. It does what the counter and the sections do on the iPhone: today, tomorrow and later orders, new orders with product photos and pickup times from the opening hours, each section's tickets, order details with payments, live updates over server-sent events, orders saved on the phone while offline, and the same four languages, reading the same translation file as the web app. OkHttp for the network, kotlinx.serialization for JSON, Coil for photos.
 - **Browser version:** the server also serves the staff screens as a web page (`public/app`).
 - **Live demo in the browser:** `tools/build-web-demo.mjs` packs the same server into a service worker (`web/sw.js`) that answers the web page's requests inside the browser, with SQLite compiled to WebAssembly ([sql.js](https://github.com/sql-js/sql.js), MIT licence, in `web/vendor`). Each visitor's bakery is saved in the browser (IndexedDB), and opening the demo address with `?reset` at the end gives a fresh one. It is published to GitHub Pages.
-- **Tests:** 108 automated server and navigation tests in 6 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends.
+- **Tests:** 110 automated server, navigation and catalog tests in 7 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends.
 
 ## Run it
 
@@ -48,7 +52,7 @@ You need Node 22.13 or newer. There is nothing to install.
 
 ```bash
 npm run demo    # demo mode: every account has the password demo1234
-npm test        # the 108 automated tests
+npm test        # the 110 automated tests
 ```
 
 Demo mode prints the accounts: `owner`, `manager`, `counter1`, `counter2`, `counter3`, `cakes`, `tarts`, `bread`, `kitchen` (and a shared `bakery` login), all with the password `demo1234`. Open http://localhost:3000 in a browser, or use the iPhone or Android app.
@@ -74,7 +78,7 @@ The emulator reaches the demo server at `10.0.2.2:3000` and signs in by itself. 
 
 ## Screenshots
 
-From the iPhone app, each screen in a different colour theme, and the Android app. Product and cake photos are from Wikimedia Commons under free licences ([credits](CREDITS.md)).
+From the iPhone app, each screen in a different colour theme, and the Android app. The current catalog has 186 AI-generated illustrations for 355 menu variants. Earlier screenshots and the inspiration gallery use Wikimedia Commons photos ([credits](CREDITS.md)).
 
 <p align="center">
   <img src="docs/1-a-ticket-per-section.png" alt="Today's orders at the counter and the bread baker's make list" width="100%">
@@ -90,7 +94,7 @@ I work the front counter of a bakery and saw this problem every day, so I built 
 
 - **The problem and the workflow.** I mapped how orders really move: who takes them, which section makes which item, where slips got lost, and what the counter needs to see at a glance.
 - **The specification.** I decided what the app should do, in what order, and what to leave out, and wrote it up for the agent feature by feature.
-- **Testing.** I tried every feature in the simulator and on my own iPhone, and on an Android emulator, reported what was wrong, and checked each fix before moving on. The 108 automated tests keep those fixes from breaking again.
+- **Testing.** I tried every feature in the simulator and on my own iPhone, and on an Android emulator, reported what was wrong, and checked each fix before moving on. The 110 automated tests keep those fixes from breaking again.
 - **The screens and words.** I chose the layout, the colours and the plain wording, with four languages for a team that speaks English, Spanish, French and Farsi.
 
 ## Licence

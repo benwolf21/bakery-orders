@@ -120,7 +120,7 @@ self.__native = {
   },
 };
 
-importScripts('vendor/sql-wasm.js', 'demo-engine.js');
+importScripts('vendor/sql-wasm.js', 'demo-engine.js?menu=2');
 
 const ready = (async () => {
   const SQL = await initSqlJs({ locateFile: (file) => BASE + 'vendor/' + file });
