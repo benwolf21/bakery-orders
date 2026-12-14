@@ -27,5 +27,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: ./gradlew testDebugUnitTest --no-daemon
+          cache: gradle
+      - name: Run Android unit tests
         working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/android-build.log"
+          if ./gradlew testDebugUnitTest --no-daemon 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          # A repository outage can prevent Gradle from resolving plugins before compilation.
+          # Never rerun a failed test or compilation.
+          if grep -Eq '(^> Task .* (FAILED|NO-SOURCE)|tests completed, .* failed)' "$log" ||
+             ! grep -Eq 'could not resolve plugin artifact|Could not (GET|HEAD) .https?://' "$log"; then
+            exit 1
+          fi
+          echo "::warning::Gradle could not fetch a build dependency. Retrying once."
+          sleep 10
+          ./gradlew testDebugUnitTest --no-daemon
