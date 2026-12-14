@@ -47,6 +47,12 @@ See [FEATURES.md](FEATURES.md) for the full list and what is not done yet.
 - **Tests** · Run the [web and server suite](test/) with Node’s built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends. [Check keyboard and payment cancellation behavior](docs/counter-dialogs.md).
 - **Localization QA** · Search for `Crème %d` with the interface set to French. With zero matches, the label should read `0 résultats pour « Crème %d »`. The old formatter processed inserted text twice and changed the query to `Crème 0`. [Run the regression tests](test/localization.test.js) with `node --test test/localization.test.js`. They also check that translated templates preserve argument numbers and types, even when the word order changes.
 
+## Why could one customer note prevent a whole production list from loading?
+
+The server included a short customer summary on some orders. The iOS production screen expected two additional fields from the full order detail response. When a note was present, decoding could fail for the entire list. The production model now reads the two fields that this endpoint supplies. The server response stays unchanged.
+
+Run `node --test test/production-decoding.test.js` with Node.js and Swift installed. The [test](test/production-decoding.test.js) creates three fictional orders in memory, serializes the server response and passes it to the [Swift decoder](test/production/main.swift). The decoder uses the app’s production models. It checks the data contract without launching the iOS interface.
+
 ## Can a pickup land on February 29 in a non-leap year?
 
 The API used to accept `2099-02-29T10:00`. JavaScript could interpret the date as March 1 while the order kept the original text. A customer and the kitchen could end up looking at different days.
