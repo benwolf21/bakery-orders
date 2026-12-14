@@ -4,7 +4,7 @@
 
 # Bakery Orders
 
-An order system for a busy bakery counter: one order is taken once, split into a ticket for each kitchen section, and tracked until the customer picks it up.
+An order system for a busy bakery counter: you take the order at the counter, each part goes to the kitchen section that makes it, and you can follow the order until the customer picks it up.
 
 The bakery in this repository, "Petit Pain Bakery", is fictional. Its menu, prices, hours, address, staff accounts and customers are invented demo data.
 
