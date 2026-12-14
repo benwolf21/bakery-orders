@@ -47,6 +47,12 @@ See [FEATURES.md](FEATURES.md) for the full list and what is not done yet.
 - **Tests** · Run the [web and server suite](test/) with Node’s built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends. [Check keyboard and payment cancellation behavior](docs/counter-dialogs.md).
 - **Localization QA** · Search for `Crème %d` with the interface set to French. With zero matches, the label should read `0 résultats pour « Crème %d »`. The old formatter processed inserted text twice and changed the query to `Crème 0`. [Run the regression tests](test/localization.test.js) with `node --test test/localization.test.js`. They also check that translated templates preserve argument numbers and types, even when the word order changes.
 
+## Check a translation change
+
+Run `node --test test/catalog-generation.test.js test/localization.test.js` with Python 3 available. The first test rebuilds both catalogs in a temporary directory and compares each with its checked-in version. The second verifies the arguments in translated messages and the behavior of search results. The generator check skips locally when `python3` is unavailable.
+
+The catalogs intentionally differ. The browser has its own size picker, contact buttons and speech prompts. The phone has demo controls and supplies the app name to the microphone alert at runtime. To change a phrase, edit [the generator](tools/make-strings.py), run `python3 tools/make-strings.py` from the repository root and review the changes to both files.
+
 ## Run it
 
 You need Node 22.13 or newer. There is nothing to install.
