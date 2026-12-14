@@ -40,7 +40,7 @@ See [FEATURES.md](FEATURES.md) for the full list and what is not done yet.
 - **Android app:** Kotlin and Jetpack Compose (Android 8 or newer), in `android/`. It does what the counter and the sections do on the iPhone: today, tomorrow and later orders, new orders with product photos and pickup times from the opening hours, each section's tickets, order details with payments, live updates over server-sent events, orders saved on the phone while offline, and the same four languages, reading the same translation file as the web app. OkHttp for the network, kotlinx.serialization for JSON, Coil for photos.
 - **Browser version:** the server also serves the staff screens as a web page (`public/app`).
 - **Live demo in the browser:** `tools/build-web-demo.mjs` packs the same server into a service worker (`web/sw.js`) that answers the web page's requests inside the browser, with SQLite compiled to WebAssembly ([sql.js](https://github.com/sql-js/sql.js), MIT licence, in `web/vendor`). Each visitor's bakery is saved in the browser (IndexedDB), and opening the demo address with `?reset` at the end gives a fresh one. It is published to GitHub Pages.
-- **Tests:** 103 automated server tests in 5 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends.
+- **Tests:** 108 automated server and navigation tests in 6 files (`test/`), run with Node's built-in test runner. They cover order routing, payments, permissions, the customer app, cake requests, standing orders, reports, backups and the HTTP API. The Android app has 7 more for prices, pickup times, dates, translations and the order data it sends.
 
 ## Run it
 
@@ -48,7 +48,7 @@ You need Node 22.13 or newer. There is nothing to install.
 
 ```bash
 npm run demo    # demo mode: every account has the password demo1234
-npm test        # the 103 automated tests
+npm test        # the 108 automated tests
 ```
 
 Demo mode prints the accounts: `owner`, `manager`, `counter1`, `counter2`, `counter3`, `cakes`, `tarts`, `bread`, `kitchen` (and a shared `bakery` login), all with the password `demo1234`. Open http://localhost:3000 in a browser, or use the iPhone or Android app.
@@ -90,7 +90,7 @@ I work the front counter of a bakery and saw this problem every day, so I built 
 
 - **The problem and the workflow.** I mapped how orders really move: who takes them, which section makes which item, where slips got lost, and what the counter needs to see at a glance.
 - **The specification.** I decided what the app should do, in what order, and what to leave out, and wrote it up for the agent feature by feature.
-- **Testing.** I tried every feature in the simulator and on my own iPhone, and on an Android emulator, reported what was wrong, and checked each fix before moving on. The 103 automated tests keep those fixes from breaking again.
+- **Testing.** I tried every feature in the simulator and on my own iPhone, and on an Android emulator, reported what was wrong, and checked each fix before moving on. The 108 automated tests keep those fixes from breaking again.
 - **The screens and words.** I chose the layout, the colours and the plain wording, with four languages for a team that speaks English, Spanish, French and Farsi.
 
 ## Licence
