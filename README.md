@@ -107,6 +107,27 @@ The emulator reaches the demo server at `10.0.2.2:3000` and signs in by itself. 
 
 For a recovery drill, stop the test server and restore into a disposable directory with `node tools/restore-backup.mjs path/to/backup.sqlite path/to/practice.sqlite`. Verify the order count and open tickets before switching over. An existing target is copied aside first. If that recovery name already exists or a nonempty write-ahead log is present, the restore stops. Keep database files and their sidecars together and verify a clean SQLite checkpoint before retrying.
 
+## Can every item be ordered with a picture?
+
+[Open the practice bakery](https://benwolf21.github.io/bakery-orders/) and choose **Front counter staff**. Open Royal Chocolate to see its larger picture and size options. Choose **Cancel** to return to the menu without adding anything.
+
+The [catalog check](test/catalog.test.js) compares every active item with the current artwork map. It checks for missing pairs, duplicate files, unused menu pictures and outdated image counts. The [browser check](tools/check-menu.mjs) also decodes each thumbnail and full-size image, opens each size picker and verifies the number of choices. A missing thumbnail fails even if the browser displays the full-size fallback.
+
+<details>
+<summary>Run the checks on a local demo build</summary>
+
+Use a clean checkout with Node.js 22.13 or later. The optional browser check uses an existing Chrome installation, Playwright Core and Python 3. The build replaces the generated demo folders.
+
+```sh
+node --test test/catalog.test.js
+node tools/build-web-demo.mjs
+python3 -m http.server 8765 --bind 127.0.0.1 --directory web-demo
+```
+
+In a second terminal at the repository root, run `node tools/check-menu.mjs`. Stop the local server with Control-C when done. The check uses a fresh practice session. It does not submit orders or inspect an existing browser profile. Matching a file to its entry cannot establish whether the illustration accurately depicts the ingredients.
+
+</details>
+
 ## Screenshots
 
 From the iPhone app, each screen in a different colour theme, and the Android app. The current catalog has 186 AI-generated illustrations for 355 menu variants. Earlier screenshots and the inspiration gallery use Wikimedia Commons photos ([credits](CREDITS.md)).
