@@ -295,12 +295,17 @@ function outboxBanner() {
   const box = h('div');
   const paint = () => {
     clear(box);
+    if (outboxBlocked) {
+      box.append(h('div', { class: 'outbox', role: 'alert' },
+        t('Could not update the waiting list. Check the order before retrying.')));
+      return;
+    }
     if (!outbox.length) return;
     box.append(h('div', { class: 'outbox' },
       h('div', { class: 'row' }, icon('wifi.exclamationmark', 16), h('span', { class: 'grow', style: { fontSize: '15px', fontWeight: 600 } }, outbox.length === 1 ? t('1 order is saved on this phone and waiting to send.') : t('%d orders are saved on this phone and waiting to send.', outbox.length)),
         h('button', { class: 'pillbtn gold', style: { minHeight: '34px', padding: '0 12px' }, onclick: () => flushOutbox() }, outboxSending ? '…' : t('Send now'))),
       ...outbox.map((e) => h('div', { class: 'row between small' }, h('span', null, `${e.name || t('No name')} · ${String(e.pickupAt).replace('T', ' ')} · ${money(e.total)}`),
-        e.problem ? h('span', { class: 'row', style: { color: 'var(--gold)', fontWeight: 600 } }, e.problem, h('button', { style: { fontWeight: 700, color: '#fff' }, onclick: () => discardOutbox(e.id) }, t('Remove'))) : null))));
+        e.problem ? h('span', { class: 'row', style: { color: 'var(--gold)', fontWeight: 600 } }, e.problem, h('button', { style: { fontWeight: 700, color: '#fff' }, onclick: () => discardOutbox(e) }, t('Remove'))) : null))));
   };
   outboxListeners.add(paint);
   box.cleanup = () => outboxListeners.delete(paint);
