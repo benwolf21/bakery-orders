@@ -71,6 +71,23 @@ try {
     return failed;
   }, names.filter(name => counts.get(name) === 1).map(name => photos[name]));
   assert.deepEqual(failures, []);
+  const search = page.getByPlaceholder('Search products…');
+  for (const [query, title] of [
+    ['honore 8"', 'St. Honoré, 8″'],
+    ['royal 1/2 sheet', 'Royal Chocolate, ½ sheet'],
+    ['royal 1/4 sheet', 'Royal Chocolate, ¼ sheet'],
+    ['royal 8 X 8', 'Royal Chocolate, 8×8'],
+    ['royal ۸×۸', 'Royal Chocolate, 8×8'],
+    ['royal 8x8', 'Royal Chocolate, 8×8'],
+  ]) {
+    await search.fill(query);
+    assert.equal(await tiles.count(), 1, query);
+    assert.ok((await tiles.locator('.tt').innerText()).startsWith(title), query);
+  }
+  const price = await tiles.locator('.pr').innerText();
+  await tiles.click();
+  const cart = await page.locator('.sumbar').innerText();
+  assert.ok(cart.includes('Royal Chocolate, 8×8') && cart.includes(price), cart);
   assert.deepEqual(errors, []);
   console.log(products.length, 'variants,', names.length, 'thumbnail and full-size pairs,', dialogs, 'size dialogs');
 } finally {

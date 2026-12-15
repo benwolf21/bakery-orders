@@ -111,6 +111,8 @@ For a recovery drill, stop the test server and restore into a disposable directo
 
 [Open the practice bakery](https://benwolf21.github.io/bakery-orders/) and choose **Front counter staff**. Open Royal Chocolate to see its larger picture and size options. Choose **Cancel** to return to the menu without adding anything.
 
+Try typing `royal 8x8`, `royal ۸×۸` or `royal 1/2 sheet` in the web search box. The first two find the same 8×8 cake. The last finds the half sheet. The [search tests](test/menu-search.test.js) compare product IDs and prices against the printed sizes.
+
 The [catalog check](test/catalog.test.js) compares every active item with the current artwork map. It checks for missing pairs, duplicate files, unused menu pictures and outdated image counts. The [browser check](tools/check-menu.mjs) also decodes each thumbnail and full-size image, opens each size picker and verifies the number of choices. A missing thumbnail fails even if the browser displays the full-size fallback.
 
 <details>
