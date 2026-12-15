@@ -62,14 +62,25 @@ export function getCustomer(db, id) {
   return { ...publicCustomer(row), ...customerStats(db, id), favorites, history: customerHistory(db, id), ledger: db.prepare('SELECT kind, points, note, at, order_id FROM loyalty_ledger WHERE customer_id = ? ORDER BY id DESC LIMIT 20').all(id) };
 }
 
+// A number inside a name or tag (e.g. Room 555) is not a phone search.
+export function phoneSearchDigits(term) {
+  if (!/^\+?[\d ().-]+$/.test(term)) return '';
+  const digits = term.replace(/\D/g, '');
+  return phoneKey(term) || digits;
+}
+
 export function listCustomers(db, q = '') {
   const term = clean(q, 80);
-  const digits = term.replace(/\D/g, '');
+  const digits = phoneSearchDigits(term);
   const where = [], params = [];
   if (term) {
-    where.push('(c.name LIKE ? OR c.tags LIKE ?' + (digits.length >= 3 ? ' OR c.phone_key LIKE ?' : '') + ')');
-    params.push(`%${term}%`, `%${term}%`);
-    if (digits.length >= 3) params.push(`%${digits}%`);
+    const parts = ['instr(lower(c.name), lower(?))', 'instr(lower(c.tags), lower(?))'];
+    params.push(term, term);
+    if (digits.length >= 3) {
+      parts.push('instr(c.phone_key, ?)');
+      params.push(digits);
+    }
+    where.push('(' + parts.join(' OR ') + ')');
   }
   const sql = `SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id AND o.status != 'canceled') AS orders,
                       (SELECT COALESCE(SUM(total_cents), 0) FROM orders o WHERE o.customer_id = c.id AND o.status != 'canceled') AS spent_cents,

@@ -4,7 +4,7 @@ import { AppError, bad, conflict, forbidden, notFound, clean, cleanBlock, isIsoM
 import { can } from './auth.js';
 import { DISCOUNTS } from './menu.js';
 import { syncStock } from './inventory.js';
-import { customerForOrder, phoneKey, loyaltyRules, rewardFor, settleLoyalty, notify, earnedText, customerFlags } from './customers.js';
+import { customerForOrder, phoneKey, phoneSearchDigits, loyaltyRules, rewardFor, settleLoyalty, notify, earnedText, customerFlags } from './customers.js';
 
 const ACTIVE_TASK = ['new', 'acknowledged', 'preparing', 'ready'];
 
@@ -331,15 +331,22 @@ export function addOrderPhoto(db, actor, orderId, file) {
   });
 }
 
+// Order snapshots retain the phone formatting used at the counter.
+const flatPhone = "replace(replace(replace(replace(replace(replace(customer_phone, '-', ''), ' ', ''), '(', ''), ')', ''), '+', ''), '.', '')";
+
 export function recentCustomers(db, q) {
-  const digits = String(q || '').replace(/\D/g, '');
-  const text = String(q || '').trim();
-  if (digits.length < 3 && text.length < 2) return [];
-  const flat = "replace(replace(replace(replace(replace(customer_phone, '-', ''), ' ', ''), '(', ''), ')', ''), '+', '')";
-  const rows = digits.length >= 3
-    ? db.prepare(`SELECT customer_name AS name, customer_phone AS phone, MAX(created_at) AS last FROM orders WHERE customer_phone != '' AND ${flat} LIKE ? GROUP BY customer_phone, customer_name ORDER BY last DESC LIMIT 6`).all(`%${digits}%`)
-    : db.prepare(`SELECT customer_name AS name, customer_phone AS phone, MAX(created_at) AS last FROM orders WHERE customer_phone != '' AND customer_name LIKE ? GROUP BY customer_phone, customer_name ORDER BY last DESC LIMIT 6`).all(`%${text}%`);
-  return rows;
+  const text = clean(q, 80);
+  if (text.length < 2) return [];
+  const digits = phoneSearchDigits(text);
+  const parts = ['instr(lower(customer_name), lower(?))'];
+  const params = [text];
+  if (digits.length >= 3) {
+    parts.push(`instr(${flatPhone}, ?)`);
+    params.push(digits);
+  }
+  return db.prepare(`SELECT customer_name AS name, customer_phone AS phone, MAX(created_at) AS last
+    FROM orders WHERE customer_phone != '' AND (${parts.join(' OR ')})
+    GROUP BY customer_phone, customer_name ORDER BY last DESC LIMIT 6`).all(...params);
 }
 
 function managerFor(db, input, taker) {
@@ -673,11 +680,22 @@ export function listOrders(db, { from, to, statuses, q, departmentId } = {}) {
   if (departmentId) { where.push('EXISTS (SELECT 1 FROM tasks t WHERE t.order_id = o.id AND t.department_id = ?)'); params.push(departmentId); }
   const term = clean(q || '', 80);
   if (term) {
-    const digits = term.replace(/\D/g, '');
-    const parts = ['o.customer_name LIKE ?'];
-    params.push(`%${term}%`);
-    if (digits) { parts.push(`REPLACE(REPLACE(REPLACE(REPLACE(o.customer_phone,'-',''),' ',''),'(',''),')','') LIKE ?`); params.push(`%${digits}%`); if (digits.length <= 3) { parts.push('o.daily_number = ?'); params.push(Number(digits)); } }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(term)) { parts.push('substr(o.pickup_at, 1, 10) = ?'); params.push(term); }
+    const parts = ['instr(lower(o.customer_name), lower(?))'];
+    params.push(term);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(term)) {
+      parts.push('substr(o.pickup_at, 1, 10) = ?');
+      params.push(term);
+    } else {
+      const digits = phoneSearchDigits(term);
+      if (digits) {
+        parts.push(`instr(${flatPhone}, ?)`);
+        params.push(digits);
+      }
+      if (/^(?:# ?)?\d{1,3}$/.test(term)) {
+        parts.push('o.daily_number = ?');
+        params.push(Number(term.replace('#', '')));
+      }
+    }
     where.push(`(${parts.join(' OR ')})`);
   }
   const sql = `SELECT o.*, e.name AS taken_by_name FROM orders o JOIN employees e ON e.id = o.taken_by

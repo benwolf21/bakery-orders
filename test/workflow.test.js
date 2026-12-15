@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { openDb, getSettings, saveSetting } from '../server/db.js';
 import { seedIfEmpty, fictionalDeliveryOrder } from '../server/seed.js';
 import { saveStanding, generateStanding, listStanding, deleteStanding } from '../server/standing.js';
-import { markOrderReady, createOrder, modifyOrder, cancelOrder, taskAction, addPayment, collectOrder, getOrder, listOrders, departmentTasks, dashboard } from '../server/orders.js';
+import { markOrderReady, createOrder, modifyOrder, cancelOrder, taskAction, addPayment, collectOrder, getOrder, listOrders, departmentTasks, dashboard, recentCustomers } from '../server/orders.js';
+import { listCustomers, saveCustomer } from '../server/customers.js';
 import { computeAlerts } from '../server/alerts.js';
 import { localNow, addDays, localDate } from '../server/util.js';
 import { employeeFromToken } from '../server/auth.js';
@@ -656,4 +657,38 @@ test('production separates equivalent Unicode names and reserves literal names a
   assert.deepEqual(lines.map(l => l.product_id), [a, b, a]);
   assert.equal(lines[2].name, literal);
   assert.equal(new Set(lines.map(l => l.name.normalize())).size, 3);
+});
+
+test('the order list, customer suggestions and CRM agree on literal customer names', () => {
+  const { db, people, sarah } = fixture();
+  const names = ['Studio_100%', 'StudioX101A', 'Room 555', 'Room 2', 'Équipe 9'];
+  for (const [i, customer_name] of names.entries()) {
+    createOrder(db, people.counter1, sarah({ customer_name, customer_phone: '555-010' + i }));
+  }
+  for (const [q, expected] of [
+    ['100', names[0]], ['studio_', names[0]], ['0%', names[0]], ['Studio_100%', names[0]],
+    ['Room 555', names[2]], ['Room 2', names[3]], ['Équipe 9', names[4]],
+    ['555-0101', names[1]], ['(555) 0101', names[1]], ['555.0101', names[1]],
+  ]) {
+    assert.deepEqual(listOrders(db, { q }).map(o => o.customer_name), [expected], 'orders ' + q);
+    assert.deepEqual(recentCustomers(db, q).map(c => c.name), [expected], 'suggestions ' + q);
+    assert.deepEqual(listCustomers(db, q).map(c => c.name), [expected], 'CRM ' + q);
+  }
+  assert.deepEqual(listOrders(db, { q: '#2' }).map(o => o.daily_number), [2]);
+  assert.deepEqual(listOrders(db, { q: 'Missing 555' }), []);
+  createOrder(db, people.counter1, sarah({ customer_name: 'North', customer_phone: '+1 (202) 555.0198' }));
+  for (const q of ['2025550198', '+1 202 555 0198']) {
+    assert.deepEqual(listOrders(db, { q }).map(o => o.customer_name), ['North']);
+    assert.deepEqual(recentCustomers(db, q).map(c => c.name), ['North']);
+    assert.deepEqual(listCustomers(db, q).map(c => c.name), ['North']);
+  }
+});
+
+test('a contact tag containing an underscore or percent sign never acts as a pattern', () => {
+  const { db } = fixture();
+  saveCustomer(db, null, { name: 'North', tags: ['first_visit', '50%'] });
+  saveCustomer(db, null, { name: 'South', tags: ['first-visit', '500'] });
+  for (const q of ['first_visit', '50%', '_', '%']) {
+    assert.deepEqual(listCustomers(db, q).map(c => c.name), ['North'], q);
+  }
 });
