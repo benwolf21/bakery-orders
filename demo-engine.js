@@ -4745,7 +4745,7 @@ function productionList(db, date, sectionSlug) {
   const departments = db.prepare('SELECT id, slug, name, sort FROM departments WHERE active = 1 ORDER BY sort, id').all().filter((d) => !sectionSlug || d.slug === sectionSlug);
   const rows = db.prepare(`
     SELECT d.id AS department_id, i.id AS item_id, i.product_id AS pid, i.name, i.qty, i.instructions, i.made_at != '' AS made, i.product_id, o.id AS order_id, o.daily_number, o.customer_name, o.pickup_at, o.kind, o.status, o.customer_id,
-           p.family, p.label, p.allergens, p.allergens_verified
+           p.family, p.label, p.size_label
     FROM task_items ti JOIN tasks t ON t.id = ti.task_id AND t.status != 'canceled' JOIN departments d ON d.id = t.department_id
     JOIN order_items i ON i.id = ti.item_id JOIN orders o ON o.id = t.order_id JOIN products p ON p.id = i.product_id
     WHERE substr(o.pickup_at, 1, 10) = ? AND o.status IN ('open','ready') AND o.approval != 'pending'
@@ -4759,14 +4759,37 @@ function productionList(db, date, sectionSlug) {
     date,
     sections: departments.map((d) => {
       const mine = rows.filter((r) => r.department_id === d.id);
-      const byName = new Map();
+      const byItem = new Map();
+      const sizes = new Map();
+      const counts = new Map();
       for (const r of mine) {
-        const line = byName.get(r.name) || { product_id: r.pid, name: r.name, family: r.family, label: r.label, qty: 0, made: 0, earliest: r.pickup_at.slice(11, 16), orders: [] };
+        // Keep the ticket's name even when a product was renamed after ordering.
+        const key = JSON.stringify([r.pid, r.name]);
+        if (!byItem.has(key)) {
+          const name = r.name.normalize();
+          counts.set(name, (counts.get(name) || 0) + 1);
+          sizes.set(r.pid, r.size_label);
+        }
+        const line = byItem.get(key) || { product_id: r.pid, name: r.name, family: r.family, label: r.label, qty: 0, made: 0, earliest: r.pickup_at.slice(11, 16), orders: [] };
         line.qty += r.qty; if (r.made) line.made += r.qty;
         line.orders.push({ order_id: r.order_id, number: r.daily_number, customer: r.customer_name, time: r.pickup_at.slice(11, 16), qty: r.qty, instructions: r.instructions, made: !!r.made, kind: r.kind, customer_flags: flagged.get(r.customer_id) || null });
-        byName.set(r.name, line);
+        byItem.set(key, line);
       }
-      const lines = [...byName.values()].sort((a, b) => a.earliest.localeCompare(b.earliest) || a.name.localeCompare(b.name));
+      // Both the daily and weekly clients use the display name as a row ID.
+      // Reserve literal names before adding size and catalog ID to collisions.
+      const used = new Set(counts.keys());
+      const lines = [...byItem.values()];
+      for (const line of lines) {
+        if (counts.get(line.name.normalize()) === 1) continue;
+        const size = sizes.get(line.product_id);
+        const suffix = [size, '#' + line.product_id].filter(Boolean).join(' · ');
+        const base = line.name + ' · ' + suffix;
+        let display = base;
+        for (let n = 2; used.has(display.normalize()); n += 1) display = base + ' (' + n + ')';
+        used.add(display.normalize());
+        line.name = display;
+      }
+      lines.sort((a, b) => a.earliest.localeCompare(b.earliest) || a.name.localeCompare(b.name));
       return { department_id: d.id, slug: d.slug, name: d.name, total_qty: lines.reduce((s, l) => s + l.qty, 0), made_qty: lines.reduce((s, l) => s + l.made, 0), order_count: new Set(mine.map((r) => r.order_id)).size, lines };
     }),
   };
