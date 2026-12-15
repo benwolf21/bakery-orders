@@ -596,3 +596,64 @@ test('standing pickup refuses a schedule that cannot generate orders under the s
   saveStanding(db, actor, id, { active: false });
   assert.equal(listStanding(db)[0].active, false);
 });
+
+test('production separates same-name products without changing ticket text or total quantities', async (t) => {
+  const { productionList, productionWeek } = await import('../server/production.js');
+  const { db, people, product, day, pickup } = fixture();
+  t.after(() => db.close());
+  const small = product('Baguette (Regular)');
+  const large = product('Multigrain Loaf');
+  const rename = db.prepare('UPDATE products SET name = ?, size_label = ? WHERE id = ?');
+  rename.run('Café loaf', 'Small', small);
+  rename.run('Café loaf', 'Large', large);
+  const place = (id, qty, time, instructions) => createOrder(db, people.counter1, {
+    customer_name: 'Training order', customer_phone: '3105550100', pickup_at: pickup(time),
+    payment_status: 'unpaid', items: [{ product_id: id, qty, instructions }],
+  }).order;
+  const first = place(small, 2, '09:00', 'Slice');
+  const second = place(large, 4, '08:00', 'Leave whole');
+  place(small, 3, '10:00', '');
+  db.prepare("UPDATE order_items SET made_at = ? WHERE order_id = ?").run(pickup('07:30'), first.id);
+  const preview = () => productionList(db, day, 'bread').sections[0];
+  const section = preview();
+  assert.equal(section.total_qty, 9);
+  assert.equal(section.order_count, 3);
+  assert.equal(section.made_qty, 2);
+  assert.deepEqual(section.lines.map(l => [l.product_id, l.qty, l.made, l.earliest]), [
+    [large, 4, 0, '08:00'], [small, 5, 2, '09:00'],
+  ]);
+  const names = section.lines.map(l => l.name);
+  assert.equal(new Set(names).size, 2);
+  assert.match(names[0], /Large/);
+  assert.match(names[1], /Small/);
+  assert.deepEqual(section.lines[0].orders.map(o => o.instructions), ['Leave whole']);
+  assert.deepEqual(section.lines[1].orders.map(o => o.instructions), ['Slice', '']);
+  assert.equal(getOrder(db, first.id).items[0].name, 'Café loaf');
+  const week = productionWeek(db, day, 1, 'bread');
+  assert.deepEqual(week[0].sections[0].top.map(l => l.name), names);
+  cancelOrder(db, people.counter1, second.id, 'No longer needed');
+  assert.deepEqual(preview().lines.map(l => [l.product_id, l.name, l.qty]), [[small, 'Café loaf', 5]]);
+});
+
+test('production separates equivalent Unicode names and reserves literal names after a rename', async (t) => {
+  const { productionList } = await import('../server/production.js');
+  const { db, people, product, day, pickup } = fixture();
+  t.after(() => db.close());
+  const a = product('Baguette (Regular)');
+  const b = product('Multigrain Loaf');
+  const literal = 'Café · #' + a;
+  function place(id, name, time) {
+    db.prepare("UPDATE products SET name = ?, size_label = '' WHERE id = ?").run(name, id);
+    createOrder(db, people.counter1, {
+      customer_name: 'Training order', customer_phone: '3105550100', pickup_at: pickup(time),
+      payment_status: 'unpaid', items: [{ product_id: id, qty: 1 }],
+    });
+  }
+  place(a, 'Café', '09:00');
+  place(b, 'Cafe\u0301', '10:00');
+  place(a, literal, '11:00');
+  const { lines } = productionList(db, day, 'bread').sections[0];
+  assert.deepEqual(lines.map(l => l.product_id), [a, b, a]);
+  assert.equal(lines[2].name, literal);
+  assert.equal(new Set(lines.map(l => l.name.normalize())).size, 3);
+});
