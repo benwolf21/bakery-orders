@@ -171,7 +171,7 @@ const { seedIfEmpty, fictionalDeliveryOrder, applyPhotos, applyPrecut, applyRena
 const { DISCOUNTS } = __require("server/menu.js");
 const { businessOf, saveBusiness } = __require("server/business.js");
 const { keepBacking } = __require("server/backup.js");
-const { translateAll, pickLang } = __require("server/i18n.js");
+const { translate, translateAll, pickLang } = __require("server/i18n.js");
 const { customerFromToken } = __require("server/customers.js");
 const { seedDemoExtras } = __require("server/demo.js");
 const { registerExtraRoutes } = __require("server/routes-extra.js");
@@ -292,9 +292,15 @@ function createApp(db) {
     broadcast([{ type: 'stock-changed', names, sold_out: on }]);
     send(res, 200, { ok: true });
   });
+  // Only generated messages belong to the catalog. User text can match a key verbatim.
+  function localizedAlerts(req, alerts) {
+    const lang = pickLang(req);
+    return alerts.map(alert => ({ ...alert, message: translate(lang, alert.message) }));
+  }
+
   route('GET', '/api/dashboard', async ({ actor, res, req }) => {
     need(actor, 'order.view');
-    send(res, 200, translateAll(pickLang(req), { ...dashboard(db), alerts: computeAlerts(db) }));
+    send(res, 200, { ...dashboard(db), alerts: localizedAlerts(req, computeAlerts(db)) });
   });
   route('GET', '/api/orders', async ({ actor, res, query }) => {
     need(actor, 'order.view');
@@ -393,7 +399,7 @@ function createApp(db) {
   route('GET', '/api/departments/:slug/tasks', async ({ actor, res, params, req }) => {
     if (!can(actor, 'order.view')) need(actor, 'task.work');
     const department = allowDepartment(actor, params.slug);
-    send(res, 200, { department, tasks: departmentTasks(db, department.id), alerts: translateAll(pickLang(req), computeAlerts(db).filter((a) => a.department_id === department.id)), now: localNow(settingsNow().timezone) });
+    send(res, 200, { department, tasks: departmentTasks(db, department.id), alerts: localizedAlerts(req, computeAlerts(db).filter((a) => a.department_id === department.id)), now: localNow(settingsNow().timezone) });
   });
   route('POST', '/api/tasks/:id/:action', async ({ actor, res, params }) => {
     need(actor, 'task.work');
@@ -403,11 +409,14 @@ function createApp(db) {
 
   route('GET', '/api/alerts', async ({ actor, res, req }) => {
     need(actor, 'order.view');
-    send(res, 200, translateAll(pickLang(req), { alerts: computeAlerts(db) }));
+    send(res, 200, { alerts: localizedAlerts(req, computeAlerts(db)) });
   });
   route('GET', '/api/closing-check', async ({ actor, res, req }) => {
     need(actor, 'order.view');
-    send(res, 200, translateAll(pickLang(req), closingCheck(db)));
+    const report = closingCheck(db);
+    const lang = pickLang(req);
+    const blockers = report.blockers.map(row => ({ ...row, reason: translate(lang, row.reason) }));
+    send(res, 200, { ...report, blockers });
   });
   route('POST', '/api/closing-check/confirm', async ({ actor, res, body }) => {
     need(actor, 'order.view');
