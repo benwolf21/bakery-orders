@@ -1880,7 +1880,7 @@ const { AppError, bad, conflict, forbidden, notFound, clean, cleanBlock, isIsoMi
 const { can } = __require("server/auth.js");
 const { DISCOUNTS } = __require("server/menu.js");
 const { syncStock } = __require("server/inventory.js");
-const { customerForOrder, phoneKey, loyaltyRules, rewardFor, settleLoyalty, notify, earnedText, customerFlags } = __require("server/customers.js");
+const { customerForOrder, phoneKey, phoneSearchDigits, loyaltyRules, rewardFor, settleLoyalty, notify, earnedText, customerFlags } = __require("server/customers.js");
 
 const ACTIVE_TASK = ['new', 'acknowledged', 'preparing', 'ready'];
 
@@ -2207,15 +2207,22 @@ function addOrderPhoto(db, actor, orderId, file) {
   });
 }
 
+// Order snapshots retain the phone formatting used at the counter.
+const flatPhone = "replace(replace(replace(replace(replace(replace(customer_phone, '-', ''), ' ', ''), '(', ''), ')', ''), '+', ''), '.', '')";
+
 function recentCustomers(db, q) {
-  const digits = String(q || '').replace(/\D/g, '');
-  const text = String(q || '').trim();
-  if (digits.length < 3 && text.length < 2) return [];
-  const flat = "replace(replace(replace(replace(replace(customer_phone, '-', ''), ' ', ''), '(', ''), ')', ''), '+', '')";
-  const rows = digits.length >= 3
-    ? db.prepare(`SELECT customer_name AS name, customer_phone AS phone, MAX(created_at) AS last FROM orders WHERE customer_phone != '' AND ${flat} LIKE ? GROUP BY customer_phone, customer_name ORDER BY last DESC LIMIT 6`).all(`%${digits}%`)
-    : db.prepare(`SELECT customer_name AS name, customer_phone AS phone, MAX(created_at) AS last FROM orders WHERE customer_phone != '' AND customer_name LIKE ? GROUP BY customer_phone, customer_name ORDER BY last DESC LIMIT 6`).all(`%${text}%`);
-  return rows;
+  const text = clean(q, 80);
+  if (text.length < 2) return [];
+  const digits = phoneSearchDigits(text);
+  const parts = ['instr(lower(customer_name), lower(?))'];
+  const params = [text];
+  if (digits.length >= 3) {
+    parts.push(`instr(${flatPhone}, ?)`);
+    params.push(digits);
+  }
+  return db.prepare(`SELECT customer_name AS name, customer_phone AS phone, MAX(created_at) AS last
+    FROM orders WHERE customer_phone != '' AND (${parts.join(' OR ')})
+    GROUP BY customer_phone, customer_name ORDER BY last DESC LIMIT 6`).all(...params);
 }
 
 function managerFor(db, input, taker) {
@@ -2549,11 +2556,22 @@ function listOrders(db, { from, to, statuses, q, departmentId } = {}) {
   if (departmentId) { where.push('EXISTS (SELECT 1 FROM tasks t WHERE t.order_id = o.id AND t.department_id = ?)'); params.push(departmentId); }
   const term = clean(q || '', 80);
   if (term) {
-    const digits = term.replace(/\D/g, '');
-    const parts = ['o.customer_name LIKE ?'];
-    params.push(`%${term}%`);
-    if (digits) { parts.push(`REPLACE(REPLACE(REPLACE(REPLACE(o.customer_phone,'-',''),' ',''),'(',''),')','') LIKE ?`); params.push(`%${digits}%`); if (digits.length <= 3) { parts.push('o.daily_number = ?'); params.push(Number(digits)); } }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(term)) { parts.push('substr(o.pickup_at, 1, 10) = ?'); params.push(term); }
+    const parts = ['instr(lower(o.customer_name), lower(?))'];
+    params.push(term);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(term)) {
+      parts.push('substr(o.pickup_at, 1, 10) = ?');
+      params.push(term);
+    } else {
+      const digits = phoneSearchDigits(term);
+      if (digits) {
+        parts.push(`instr(${flatPhone}, ?)`);
+        params.push(digits);
+      }
+      if (/^(?:# ?)?\d{1,3}$/.test(term)) {
+        parts.push('o.daily_number = ?');
+        params.push(Number(term.replace('#', '')));
+      }
+    }
     where.push(`(${parts.join(' OR ')})`);
   }
   const sql = `SELECT o.*, e.name AS taken_by_name FROM orders o JOIN employees e ON e.id = o.taken_by
@@ -2878,14 +2896,25 @@ function getCustomer(db, id) {
   return { ...publicCustomer(row), ...customerStats(db, id), favorites, history: customerHistory(db, id), ledger: db.prepare('SELECT kind, points, note, at, order_id FROM loyalty_ledger WHERE customer_id = ? ORDER BY id DESC LIMIT 20').all(id) };
 }
 
+// A number inside a name or tag (e.g. Room 555) is not a phone search.
+function phoneSearchDigits(term) {
+  if (!/^\+?[\d ().-]+$/.test(term)) return '';
+  const digits = term.replace(/\D/g, '');
+  return phoneKey(term) || digits;
+}
+
 function listCustomers(db, q = '') {
   const term = clean(q, 80);
-  const digits = term.replace(/\D/g, '');
+  const digits = phoneSearchDigits(term);
   const where = [], params = [];
   if (term) {
-    where.push('(c.name LIKE ? OR c.tags LIKE ?' + (digits.length >= 3 ? ' OR c.phone_key LIKE ?' : '') + ')');
-    params.push(`%${term}%`, `%${term}%`);
-    if (digits.length >= 3) params.push(`%${digits}%`);
+    const parts = ['instr(lower(c.name), lower(?))', 'instr(lower(c.tags), lower(?))'];
+    params.push(term, term);
+    if (digits.length >= 3) {
+      parts.push('instr(c.phone_key, ?)');
+      params.push(digits);
+    }
+    where.push('(' + parts.join(' OR ') + ')');
   }
   const sql = `SELECT c.*, (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id AND o.status != 'canceled') AS orders,
                       (SELECT COALESCE(SUM(total_cents), 0) FROM orders o WHERE o.customer_id = c.id AND o.status != 'canceled') AS spent_cents,
@@ -3148,6 +3177,7 @@ Object.defineProperty(exports, "customerForOrder", { get: () => customerForOrder
 Object.defineProperty(exports, "customerHistory", { get: () => customerHistory, enumerable: true });
 Object.defineProperty(exports, "customerStats", { get: () => customerStats, enumerable: true });
 Object.defineProperty(exports, "getCustomer", { get: () => getCustomer, enumerable: true });
+Object.defineProperty(exports, "phoneSearchDigits", { get: () => phoneSearchDigits, enumerable: true });
 Object.defineProperty(exports, "listCustomers", { get: () => listCustomers, enumerable: true });
 Object.defineProperty(exports, "saveCustomer", { get: () => saveCustomer, enumerable: true });
 Object.defineProperty(exports, "customerFlags", { get: () => customerFlags, enumerable: true });
