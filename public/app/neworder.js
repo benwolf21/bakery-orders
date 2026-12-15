@@ -41,6 +41,7 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
   const takerId = () => (people().some((p) => p.id === session.personId) ? session.personId : (people().some((p) => p.id === session.me?.id) ? session.me.id : 0));
   const mins = (s) => { const p = s.split(':').map(Number); return p.length === 2 ? p[0] * 60 + p[1] : 0; };
   const timeChoices = () => {
+    if (!S.date) return [];
     const range = boot.settings.hours[String(weekdayOf(S.date))] || [boot.settings.pickup_start, boot.settings.pickup_end];
     const nowMins = S.date === session.today ? mins(boot.now.slice(11, 16)) : -1;
     const out = [];
@@ -234,7 +235,8 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
     phoneF = field({ placeholder: t('Phone') + (required('customer_phone') ? '' : ' ' + t('(optional)')), mic: true, digits: true, type: 'tel', inputmode: 'tel', value: S.phone, error: !!S.errors.customer_phone, onInput: (v) => { S.phone = v; delete S.errors.customer_phone; paintErrors(); lookUp(v); suggest(v); paintNumberRow(); } });
     dateInput = h('input', { type: 'date', class: 'sel', min: session.today, value: S.date, style: { minWidth: '150px' } });
     dateInput.value = S.date;
-    dateInput.addEventListener('change', () => { if (dateInput.value) { S.date = dateInput.value; if (!timeChoices().some((c) => c[0] === S.time)) S.time = ''; delete S.errors.pickup_at; paintTime(); paintQuick(); paintNumberRow(); paintErrors(); } });
+    dateInput.addEventListener('input', updatePickup);
+    dateInput.addEventListener('change', updatePickup);
     timeSel = h('select', { class: 'sel', style: { flex: 1, minWidth: 0 } });
     timeSel.addEventListener('change', () => { S.time = timeSel.value; delete S.errors.pickup_at; paintTime(); paintErrors(); });
 
@@ -270,7 +272,15 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
     clear(heardBox); if (!S.heard) return;
     heardBox.append(h('div', { class: 'heard' }, h('div', { class: 'grow col', style: { gap: '3px' } }, h('div', null, '🎙 ' + S.heard), ...S.warnings.map((w) => h('div', { class: 'w' }, '• ' + w))), h('button', { 'aria-label': t('Cancel this order'), style: { color: 'var(--gold-deep)' }, onclick: startOver }, icon('xmark.circle.fill', 24))));
   }
+  function updatePickup() {
+    if (S.countdown !== null) cancelAuto();
+    S.date = dateInput.value;
+    if (!timeChoices().some(([value]) => value === S.time)) S.time = '';
+    delete S.errors.pickup_at;
+    paintTime(); paintQuick(); paintNumberRow(); paintErrors();
+  }
   function paintTime() {
+    timeSel.disabled = !S.date;
     clear(timeSel);
     timeSel.append(h('option', { value: '' }, t('Choose time')), ...timeChoices().map(([v, l]) => h('option', { value: v }, l)));
     timeSel.value = S.time;
@@ -280,7 +290,7 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
     const closed = boot.settings.closed_weekdays; const days = []; let d = session.today;
     while (days.length < 5) { if (!closed.includes(weekdayOf(d))) days.push(d); d = When.addDays(d, 1); if (d > When.addDays(session.today, 14)) break; }
     const label = (day) => day === session.today ? t('Today') : day === When.addDays(session.today, 1) ? t('Tomorrow') : When.dayLabel(day, { weekday: 'short', day: 'numeric' });
-    quickBox.append(h('div', { class: 'scroll-x' }, ...days.map((day) => h('button', { class: 'qchip' + (S.date === day ? ' on' : ''), onclick: () => { S.date = day; dateInput.value = day; if (!timeChoices().some((c) => c[0] === S.time)) S.time = ''; delete S.errors.pickup_at; paintTime(); paintQuick(); paintNumberRow(); paintErrors(); } }, label(day)))));
+    quickBox.append(h('div', { class: 'scroll-x' }, ...days.map((day) => h('button', { class: 'qchip' + (S.date === day ? ' on' : ''), onclick: () => { dateInput.value = day; updatePickup(); } }, label(day)))));
   }
   function suggest(value) {
     clearTimeout(suggestTimer);
@@ -399,7 +409,7 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
     const missing = {};
     if (required('customer_name') && !S.name.trim()) missing.customer_name = t('Enter the customer name.');
     if (required('customer_phone') && !S.phone.replace(/\D/g, '')) missing.customer_phone = t('Enter the customer phone number.');
-    if (!S.time) missing.pickup_at = t('Choose the pickup date and time.');
+    if (!S.date || !S.time || dateInput.value !== S.date) missing.pickup_at = t('Choose the pickup date and time.');
     if (!S.lines.length) missing.items = t('Add at least one product.');
     if (Object.keys(missing).length) {
       S.errors = missing;
@@ -409,7 +419,10 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
     }
     S.sending = true; confirmBtn?.setAttribute('disabled', '');
     try {
+      const pickup = S.date + 'T' + S.time;
       const dup = await findDuplicate();
+      // The cashier can still revise pickup while the duplicate check is pending.
+      if (pickup !== S.date + 'T' + S.time || dateInput.value !== S.date) return;
       if (dup) {
         const pick = await choose(t('%@ already has order #%d for this day.', dup.customer_name || t('This customer'), dup.daily_number ?? dup.number), [{ label: t('Save as a new order'), value: 'new' }, { label: t('Cancel'), value: null, cancel: true }]);
         if (pick === 'new') { S.dupConfirmed = true; S.sending = false; confirmBtn?.removeAttribute('disabled'); return send(); }
