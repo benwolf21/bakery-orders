@@ -28,8 +28,25 @@
 <script>
   const params = new URLSearchParams(location.search);
   const show = (title, note, cls) => { document.getElementById('title').textContent = title; const n = document.getElementById('note'); n.textContent = note; n.className = cls || ''; document.getElementById('spin').hidden = true; };
+  // A localized portfolio link supplies a default only on a first visit.
+  function wantsFrench() {
+    try {
+      const saved = localStorage.getItem('language');
+      return saved === null ? params.get('lang') === 'fr' : saved === '"fr"';
+    } catch { return params.get('lang') === 'fr'; }
+  }
+  const french = wantsFrench();
+  if (french) {
+    document.documentElement.lang = 'fr';
+    document.title = 'Bakery Orders · Démonstration';
+    show('Ouverture de la boulangerie', 'Les commandes de démonstration restent dans votre navigateur.');
+  }
   async function open() {
-    if (!('serviceWorker' in navigator)) { show('This browser cannot run the demo', 'Please open this page in a current version of Chrome, Safari, Edge or Firefox (not in a private window).', 'error'); return; }
+    if (!('serviceWorker' in navigator)) {
+      if (french) show('Ce navigateur ne permet pas de lancer la démonstration', 'Ouvrez cette page dans une version récente de Chrome, Safari, Edge ou Firefox, hors navigation privée.', 'error');
+      else show('This browser cannot run the demo', 'Please open this page in a current version of Chrome, Safari, Edge or Firefox (not in a private window).', 'error');
+      return;
+    }
     try {
       const reg = await navigator.serviceWorker.register('sw.js', { scope: './' });
       if (params.has('reset')) {
@@ -40,9 +57,14 @@
         return;
       }
       if (!navigator.serviceWorker.controller) await new Promise((done) => navigator.serviceWorker.addEventListener('controllerchange', done, { once: true }));
+      if (params.get('lang') === 'fr') {
+        try {
+          if (localStorage.getItem('language') === null) localStorage.setItem('language', JSON.stringify('fr'));
+        } catch { /* Storage is optional. The app also has a language picker. */ }
+      }
       location.replace('app.html');
     } catch (error) {
-      show('The demo could not start', String(error && error.message || error), 'error');
+      show(french ? 'Impossible de lancer la démonstration' : 'The demo could not start', String(error && error.message || error), 'error');
     }
   }
   open();
