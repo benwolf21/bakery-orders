@@ -1,5 +1,25 @@
 'use strict';
 
+// Compare keyboard spellings with printed sizes without changing the product
+// name, price, order details or any text that the customer wants on the cake.
+function menuSearch(products, category, input) {
+  const normalize = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x06f0))
+    .replace(/(\d)\s*[×x]\s*(?=\d)/g, '$1x')
+    .replace(/¼/g, '1/4').replace(/½/g, '1/2')
+    .replace(/(\d)\s*[/⁄]\s*(?=\d)/g, '$1/')
+    .replace(/(\d)\s*[″”"]/g, '$1"');
+  const words = normalize(input).split(/\s+/).filter(Boolean);
+  return products.filter(product => {
+    if (category !== 'All' && product.category !== category) return false;
+    if (!words.length) return true;
+    const name = normalize(product.name), family = normalize(product.family);
+    return words.every(word => name.includes(word) || family.includes(word));
+  });
+}
+
 // New order (and Edit order when `editing` is an order). Step 0 picks the products, step 1 is the review.
 function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {}) {
   const boot = session.boot;
@@ -93,11 +113,7 @@ function newOrderScreen({ editing = null, onDone = () => { }, tabs = 'new' } = {
     const tilesBox = h('div', { class: 'tiles' });
     const categories = ['All', ...[...new Set(boot.products.map((p) => p.category))]];
     const paintCats = () => { clear(catsBox).append(...categories.map((c) => h('button', { class: 'cat' + (S.category === c ? ' on' : ''), onclick: () => { S.category = c; paintCats(); paintTiles(); } }, c))); };
-    const norm = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    const shown = () => {
-      const words = norm(S.search).split(' ').filter(Boolean);
-      return boot.products.filter((p) => (S.category === 'All' || p.category === S.category) && words.every((w) => norm(p.name).includes(w) || norm(p.family).includes(w)));
-    };
+    const shown = () => menuSearch(boot.products, S.category, S.search);
     const paintTiles = () => {
       clear(tilesBox);
       const products = shown();
