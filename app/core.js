@@ -352,28 +352,44 @@ function icon(name, size = 16, extra = '') {
 }
 
 // ───── Disk-backed outbox for orders taken with no connection ─────
+// A server token is trimmed, whitespace-collapsed and limited to 80 characters.
+// Never send two stored drafts that would resolve to the same order.
+function validOutboxToken(id) {
+  return typeof id === 'string' && id.length > 0 && id.length <= 80 && id === id.replace(/\s+/g, ' ').trim();
+}
+function sameDraft(a, b) {
+  return a.id === b.id && JSON.stringify(a.body) === JSON.stringify(b.body);
+}
 function readOutbox() {
   try {
     const raw = localStorage.getItem('outbox');
     const entries = raw === null ? [] : JSON.parse(raw);
-    if (!Array.isArray(entries) || entries.some(e => !e?.id || e.body?.client_token !== e.id)) return null;
+    if (!Array.isArray(entries)) return null;
+    const seen = new Set();
+    for (const entry of entries) {
+      if (!validOutboxToken(entry?.id) || entry.body?.client_token !== entry.id || seen.has(entry.id)) return null;
+      seen.add(entry.id);
+    }
     return entries;
   } catch { return null; }
 }
-let outbox = readOutbox() || [];
+let outbox = readOutbox();
+let outboxBlocked = outbox === null;
+outbox ??= [];
 let outboxSending = false;
 const outboxListeners = new Set();
 function showOutbox(entries) {
-  outbox = entries;
+  outboxBlocked = entries === null;
+  outbox = entries ?? [];
   for (const fn of outboxListeners) fn();
 }
 // Re-read before each mutation. Another tab may have queued an order while
 // this one was awaiting a response. Never acknowledge a failed disk write.
 function changeOutbox(change) {
   const current = readOutbox();
-  if (!current) return false;
+  if (!current) { showOutbox(null); return false; }
   const next = change(current);
-  if (!next) return false;
+  if (!next) { showOutbox(current); return false; }
   if (next !== current) {
     try { localStorage.setItem('outbox', JSON.stringify(next)); }
     catch { return false; }
@@ -382,41 +398,45 @@ function changeOutbox(change) {
   return true;
 }
 function addToOutbox(body, token, name, pickupAt, total) {
+  if (!validOutboxToken(token) || body?.client_token !== token) return false;
   return changeOutbox(entries => {
     const existing = entries.find(e => e.id === token);
     if (existing) return JSON.stringify(existing.body) === JSON.stringify(body) ? entries : null;
     return [...entries, { id: token, body, name, pickupAt, total }];
   });
 }
-function discardOutbox(id) {
-  const removed = changeOutbox(entries => entries.filter(e => e.id !== id));
+function discardOutbox(entry) {
+  const removed = changeOutbox(entries => {
+    if (!entries.some(e => sameDraft(e, entry))) return null;
+    return entries.filter(e => e.id !== entry.id);
+  });
   if (!removed) toast(t('Could not update the waiting list. Check the order before retrying.'), { urgent: true });
   return removed;
 }
 async function flushOutbox() {
   if (outboxSending || !session.me) return;
   const pending = readOutbox();
-  if (!pending?.length) return;
+  if (!pending?.length) { showOutbox(pending); return; }
   outboxSending = true;
   let sent = 0;
   try {
     showOutbox(pending);
     for (const entry of pending) {
-      if (!readOutbox()?.some(e => e.id === entry.id)) continue;
+      if (!readOutbox()?.some(e => sameDraft(e, entry))) continue;
       try {
         await api.send('POST', '/api/orders', entry.body);
       } catch (e) {
         if (e.status === 0) break;
         const problem = Object.keys(e.fields || {}).length ? Object.values(e.fields).sort().join(', ') : e.message;
-        changeOutbox(entries => entries.map(x => x.id === entry.id ? { ...x, problem } : x));
+        changeOutbox(entries => entries.map(x => sameDraft(x, entry) ? { ...x, problem } : x));
         continue;
       }
-      if (!discardOutbox(entry.id)) break;
+      if (!discardOutbox(entry)) break;
       sent += 1;
     }
   } finally {
     outboxSending = false;
-    showOutbox(readOutbox() || outbox);
+    showOutbox(readOutbox());
   }
   if (sent) { toast(sent === 1 ? t('1 waiting order was sent.') : t('%d waiting orders were sent.', sent), { quick: true }); await session.loadBoot(); bump(); }
 }
