@@ -307,3 +307,42 @@ test('a custom cake waits for Manager or Owner to approve it; sales are only for
   assert.ok(report.json.items.some((i) => i.name === 'Napoleon'));
   assert.equal(report.json.revenue_cents - report.json.paid_cents, report.json.owed_cents);
 });
+
+test('translated alerts leave customer names, notes and kitchen instructions intact', async t => {
+  const cookie = await signIn('counter1');
+  const boot = (await call('GET', '/api/bootstrap', { cookie })).json;
+  const bread = boot.products.find(p => p.name === 'Baguette (Regular)');
+  // Deliberately use phrases that also appear in the translation catalog.
+  const body = {
+    customer_name: 'Closing recorded. Thank you.', customer_phone: '555-0158',
+    notes: 'Enter the customer name.', pickup_at: openDay() + 'T10:00',
+    items: [{ product_id: bread.id, qty: 1, instructions: 'Choose a product from the list.' }],
+    payment_status: 'unpaid',
+  };
+  const created = await call('POST', '/api/orders', { cookie, body });
+  assert.equal(created.status, 201);
+  const id = created.json.order.id;
+  // Simulate an overdue imported order without a phone, triggering both reports.
+  db.exec('SAVEPOINT imported_order');
+  t.after(() => db.exec('ROLLBACK TO imported_order; RELEASE imported_order'));
+  db.prepare("UPDATE orders SET pickup_at='2000-01-01T10:00', customer_phone='' WHERE id=?").run(id);
+  const read = async (route, lang) => {
+    const res = await fetch(base + '/api/' + route, { headers: { cookie, 'x-lang': lang } });
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+  const english = await read('dashboard', 'en');
+  const find = report => report.today.find(order => order.id === id);
+  const alert = report => report.alerts.find(a => a.order_id === id && a.type === 'missing_phone');
+  assert.equal(find(english).notes, body.notes);
+  assert.equal(find(english).items[0].instructions, body.items[0].instructions);
+  for (const lang of ['fr', 'es', 'fa']) {
+    const report = await read('dashboard', lang);
+    assert.notEqual(alert(report).message, alert(english).message);
+    assert.equal(alert(report).id, alert(english).id);
+    assert.deepEqual(alert(await read('alerts', lang)), alert(report));
+    assert.deepEqual(find(report), find(english), lang);
+    const closing = await read('closing-check', lang);
+    assert.equal(closing.blockers.find(row => row.order_id === id).customer_name, body.customer_name);
+  }
+});
